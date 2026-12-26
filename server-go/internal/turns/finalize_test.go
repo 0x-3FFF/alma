@@ -281,7 +281,7 @@ func TestNodeLessStreamAndStoppedImageRow(t *testing.T) {
 	if err := db.QueryRow(`SELECT message, metadata FROM chat_messages WHERE id = 'th--a'`).Scan(&stoppedMsg, &stoppedMeta); err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(stoppedMsg.String, `"state":"done"`) || !strings.Contains(stoppedMeta.String, `"stopped":true`) {
+	if !strings.Contains(stoppedMsg.String, `"state":"done"`) || !strings.Contains(stoppedMeta.String, `"stopped":true`) || !strings.Contains(stoppedMeta.String, `"turnEndReason":"abort"`) {
 		t.Fatalf("unexpected stopped row: msg=%s meta=%s", stoppedMsg.String, stoppedMeta.String)
 	}
 }
