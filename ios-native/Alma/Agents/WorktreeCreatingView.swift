@@ -56,7 +56,7 @@ final class WorktreeCreation: Identifiable {
     let title: String
     /// Short name of the chat agent when known ("Claude", "Codex", …).
     let agentName: String?
-    /// The branch it starts from; empty: the repository's default.
+    /// The branch it starts from; empty: the one the computer picks.
     let base: String
     /// True for chat-capable agents: wait for the first message before creating.
     let lazy: Bool
@@ -471,13 +471,13 @@ struct WorktreeCreatingView: View {
         return branch
     }
 
-    private func fromText(_ c: WorktreeCreation) -> String {
-        c.base.isEmpty ? String(localized: "From the default branch") : String(localized: "From \(c.base)")
+    func fromText(_ c: WorktreeCreation) -> String {
+        c.base.isEmpty ? String(localized: "From the base branch") : String(localized: "From \(c.base)")
     }
 
-    private func readyDetail(_ c: WorktreeCreation) -> String {
+    func readyDetail(_ c: WorktreeCreation) -> String {
         c.base.isEmpty
-            ? String(localized: "A fresh worktree from the default branch will be created when you send your first message.")
+            ? String(localized: "A fresh worktree from the base branch will be created when you send your first message.")
             : String(localized: "A fresh worktree from \(c.base) will be created when you send your first message.")
     }
 

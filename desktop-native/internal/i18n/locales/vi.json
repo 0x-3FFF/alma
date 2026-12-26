@@ -7035,7 +7035,7 @@
             "title": "Worktree",
             "on": "Cuộc trò chuyện mới có worktree riêng",
             "base": "Nhánh gốc",
-            "basePlaceholder": "Nhánh mặc định",
+            "basePlaceholder": "Tự động",
             "failed": "Không thể thay đổi cài đặt worktree: {{error}}",
             "hint": "worktree",
             "creating": "Đang tạo worktree…",

@@ -7062,7 +7062,7 @@
       "title": "Çalışma ağacı",
       "on": "Yeni sohbetler kendi worktree'lerini alır",
       "base": "Temel dal",
-      "basePlaceholder": "Varsayılan dal",
+      "basePlaceholder": "Otomatik",
       "failed": "Worktree ayarı değiştirilemedi: {{error}}",
       "hint": "çalışma ağacı",
       "creating": "Worktree oluşturuluyor…",

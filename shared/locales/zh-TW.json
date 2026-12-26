@@ -6984,7 +6984,7 @@
             "title": "Worktree",
             "on": "新對話使用獨立的 Worktree",
             "base": "基準分支",
-            "basePlaceholder": "預設分支",
+            "basePlaceholder": "自動",
             "failed": "無法修改 Worktree 設定：{{error}}",
             "hint": "worktree",
             "creating": "正在建立 Worktree…",
