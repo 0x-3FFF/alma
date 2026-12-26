@@ -40,6 +40,8 @@ struct BrowserLiveView: View {
     @State private var zoom = PageZoom()
     /// The room the page has below the bars, in points.
     @State private var pageRoom: CGSize = .zero
+    /// The same with no keyboard up: a page keeps its size while one covers it.
+    @State private var settledRoom: CGSize = .zero
     @State private var roomReport: Task<Void, Never>?
 
     var body: some View {
@@ -103,12 +105,13 @@ struct BrowserLiveView: View {
     /// A size settles before it is sent: a sheet growing or the phone
     /// turning passes through sizes no page should be laid out at.
     private func reportPageRoom() {
-        guard chrome, !typingFocused, !addressFocused, pageRoom.width > 0 else { return }
+        guard !typingFocused, !addressFocused, pageRoom.width > 0 else { return }
         roomReport?.cancel()
         roomReport = Task { @MainActor in
             try? await Task.sleep(for: .milliseconds(300))
             guard !Task.isCancelled, !typingFocused, !addressFocused else { return }
-            live.setViewSize(pageRoom)
+            settledRoom = pageRoom
+            if chrome { live.setViewSize(pageRoom) }
         }
     }
 
@@ -277,13 +280,14 @@ struct BrowserLiveView: View {
     /// Mac's sidebar browser, phone-shaped, on a wide iPad) is letterboxed,
     /// never taller than the room. It used to be as wide as the room and as
     /// tall as that made it, inside a ScrollView that could not scroll, so
-    /// the bottom of a long page was cut off.
+    /// the bottom of a long page was cut off. A keyboard covers its lower
+    /// part instead of shrinking it.
     @ViewBuilder private var page: some View {
         let aspect = live.frameSize.width > 0 && live.frameSize.height > 0
             ? live.frameSize.width / live.frameSize.height
             : 4 / 3
         GeometryReader { room in
-            let box = Self.fit(aspect: aspect, in: room.size)
+            let box = Self.fit(aspect: aspect, in: settledRoom.width == room.size.width ? settledRoom : room.size)
             ZStack(alignment: .topLeading) {
                 pageLayers
                     .frame(width: box.width * zoom.scale, height: box.height * zoom.scale)
@@ -302,7 +306,8 @@ struct BrowserLiveView: View {
             }
             .frame(width: box.width, height: box.height, alignment: .topLeading)
             .clipped()
-            .frame(width: room.size.width, height: room.size.height)
+            .frame(width: room.size.width, height: room.size.height, alignment: .top)
+            .clipped()
             .onAppear { seedZoom(box) }
         }
         .background(Theme.Surface.background)
