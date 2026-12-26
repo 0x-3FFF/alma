@@ -49,7 +49,7 @@ func (pr ArtPRInfo) rebaseTarget(remotes []ArtGitRemote) (string, string) {
 			raw = "ssh://" + host + "/" + path
 		}
 		fetch, err := url.Parse(raw)
-		if err != nil || !strings.EqualFold(fetch.Hostname(), u.Hostname()) {
+		if err != nil || !sameGitHost(fetch, u.Hostname()) {
 			continue
 		}
 		path := strings.TrimSuffix(strings.TrimSuffix(fetch.Path, "/"), ".git")
@@ -58,4 +58,15 @@ func (pr ArtPRInfo) rebaseTarget(remotes []ArtGitRemote) (string, string) {
 		}
 	}
 	return "", ""
+}
+
+// sameGitHost reports whether a remote's address is on host. An SSH address
+// may name it by an alias of the user's SSH settings, which has no dot, or by
+// the name for SSH over port 443 (ssh.github.com).
+func sameGitHost(remote *url.URL, host string) bool {
+	h := remote.Hostname()
+	if strings.EqualFold(h, host) {
+		return true
+	}
+	return remote.Scheme == "ssh" && (h != "" && !strings.Contains(h, ".") || strings.EqualFold(h, "ssh."+host))
 }

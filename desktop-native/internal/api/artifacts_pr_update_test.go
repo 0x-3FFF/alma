@@ -4,7 +4,7 @@ import "testing"
 
 func TestUpdatePRUsesTheBaseRepository(t *testing.T) {
 	pr := ArtPRInfo{URL: "https://github.com/upstream/project/pull/17", BaseRefName: "stable/v2"}
-	for _, fetch := range []string{"git@github.com:upstream/project.git", "https://github.com/Upstream/Project", "ssh://git@github.com/upstream/project.git"} {
+	for _, fetch := range []string{"git@github.com:upstream/project.git", "https://github.com/Upstream/Project", "ssh://git@github.com/upstream/project.git", "git@github-work:upstream/project.git", "ssh://git@ssh.github.com:443/upstream/project.git"} {
 		remotes := []ArtGitRemote{
 			{Name: "origin", FetchURL: "https://github.com/team/project.git", PushURL: fetch},
 			{Name: "mirror", FetchURL: "https://example.org/upstream/project.git"},
