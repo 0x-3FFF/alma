@@ -100,8 +100,8 @@ function runSkillsCli(runner, cliArgs, options) {
  * ~/.config/alma/skills — never a path, '.'/'..' or an absolute path.
  */
 function personalSkillDir(name) {
-    if (typeof name !== 'string' || !/^[A-Za-z0-9_][A-Za-z0-9._-]*$/.test(name) || name.includes('..') || name.endsWith('.')) {
-        throw new Error(`Invalid skill name ${JSON.stringify(name)}: expected a single folder name (letters, digits, '_', '-', '.'), not a path`);
+    if (typeof name !== 'string' || !name || /^[-.\s]|[\\/:\x00-\x1f]|[.\s]$/.test(name) || name.includes('..')) {
+        throw new Error(`Invalid skill name ${JSON.stringify(name)}: expected a single folder name, not a path`);
     }
     const skillsDir = _path.resolve(_os.homedir(), '.config', 'alma', 'skills');
     const dir = _path.resolve(skillsDir, name);
@@ -12957,7 +12957,7 @@ Without --squad: the squad of the project this folder is in.`;
         const canonicalPath = p => {
             const abs = _path.resolve(p);
             try {
-                return _fs.realpathSync(abs);
+                return _fs.realpathSync.native(abs); // the letter case on disk
             } catch {
                 return abs;
             }

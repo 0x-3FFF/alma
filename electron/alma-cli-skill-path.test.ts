@@ -91,6 +91,18 @@ describe('alma skill create / uninstall path safety', () => {
         expect(fs.existsSync(path.join(home, 'keep-in-home.txt'))).toBe(true);
     });
 
+    it('takes names in any script and with spaces', async () => {
+        for (const name of ['我的技能', 'My Skill']) {
+            const { home, skillsDir, file } = sandbox();
+            const created = await runCli(home, ['skill', 'create', name, '--file', file]);
+            expect(created.code, created.stderr).toBe(0);
+            expect(fs.existsSync(path.join(skillsDir, name, 'SKILL.md'))).toBe(true);
+            const removed = await runCli(home, ['skill', 'uninstall', name]);
+            expect(removed.code, removed.stderr).toBe(0);
+            expect(fs.existsSync(path.join(skillsDir, name))).toBe(false);
+        }
+    });
+
     it('uninstall rejects traversal and path names without deleting anything', async () => {
         const payloads = ['..', '../..', '../../..', '.', 'sub/dir', '..\\..', 'a\\..\\..', 'name..evil', 'trailing.', 'C:evil'];
         for (const bad of payloads) {
