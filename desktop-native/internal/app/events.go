@@ -692,7 +692,7 @@ func (a *App) sendTo(threadID, text string) {
 		"threadId":            threadID,
 		"tools":               []string{"__auto__"},
 		"enabledMCPServerIds": []string{},
-		"model":               a.pickModel(),
+		"model":               a.pickModelFor(threadID),
 		"userMessage":         map[string]any{"role": "user", "parts": parts},
 		"userMessageMetadata": map[string]any{"sentAtTimeZone": ianaZone(), "optimisticId": oid},
 		"fromQuickChat":       false,
@@ -700,6 +700,7 @@ func (a *App) sendTo(threadID, text string) {
 	if ts.data != nil && ts.data.ReasoningEffort != "" {
 		payload["reasoningEffort"] = ts.data.ReasoningEffort
 	}
+	a.ux34Restrict(threadID, payload) // ux34_side_agent.go: a side question reads
 	sock := a.socket
 	if sock == nil {
 		return
@@ -714,10 +715,9 @@ func (a *App) sendTo(threadID, text string) {
 		ux50Since[threadID] = time.Now() // the server's echo finds it generating already
 		ts.lastStreamAt = time.Now()
 	}
-	back, sent := a.held.hold(threadID) // send_hold.go
+	send := a.ux34Sender(threadID, sock, typ, payload) // ux34_side_agent.go
 	go func() {
-		err := sock.SendWait(a.ctx, back, typ, payload)
-		sent()
+		err := send()
 		if err != nil {
 			a.update(func() {
 				// The bubble never reached the server: removal with proof,
