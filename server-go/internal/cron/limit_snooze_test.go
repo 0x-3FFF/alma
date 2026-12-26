@@ -84,14 +84,18 @@ func TestCronLimitSnoozeOnTextOnlyACPUsageLimit(t *testing.T) {
 	h := newHarness(t)
 	defer h.s.Stop()
 
-	// A captured stream error from an ACP adapter (Codex's out-of-credits
-	// -32603 Internal error) reaches cron as formatted text only: no details,
-	// no statusCode, no code. It must still count as a usage limit.
-	acpErr := "Error: Internal error: Your workspace is out of credits. Add credits to continue.\n" +
-		"Error: Internal error: Your workspace is out of credits. Add credits to continue."
+	// A captured stream error from an ACP adapter (Codex's -32603 Internal
+	// error) reaches cron as formatted text only: no details, no statusCode,
+	// no code. It must still count as a usage limit.
+	acpErr := "Error: Internal error: You have hit your usage limit.\n" +
+		"Error: Internal error: You have hit your usage limit."
 	lim, resetMS, quota := cronLimitInfo(mkObj("threadId", "th1", "error", acpErr))
 	if !lim || resetMS != 0 || quota {
-		t.Fatalf("text-only out of credits = (%v, %d, %v), want (true, 0, false)", lim, resetMS, quota)
+		t.Fatalf("text-only usage limit = (%v, %d, %v), want (true, 0, false)", lim, resetMS, quota)
+	}
+	// Used-up credit has no reset to wait for: it is said at once.
+	if lim, resetMS, quota := cronLimitInfo(mkObj("error", "Error: Internal error: Your workspace is out of credits. Add credits to continue.")); !lim || resetMS != 0 || !quota {
+		t.Fatalf("text-only out of credits = (%v, %d, %v), want (true, 0, true)", lim, resetMS, quota)
 	}
 	if lim, _, _ := cronLimitInfo(mkObj("error", "Error: boom")); lim {
 		t.Fatal("a plain error is not a usage limit")
