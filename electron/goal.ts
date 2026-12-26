@@ -289,6 +289,10 @@ export function buildTranscript(messages: Array<{ role: string; text: string }>,
         const m = messages[i];
         const line = `${m.role}: ${m.text}`;
         if (used + line.length > budget) {
+            // The newest message alone can pass the budget (a long turn is one
+            // message with all its tool calls): keep its end, or the evaluator
+            // would read nothing at all.
+            if (lines.length === 0) lines.unshift(`${m.role}: ${clipEnds(m.text, 0, budget)}`);
             lines.unshift('[earlier turns omitted]');
             break;
         }

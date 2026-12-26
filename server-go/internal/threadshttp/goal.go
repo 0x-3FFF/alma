@@ -363,6 +363,12 @@ func goalTranscript(roles, texts []string) string {
 		line := roles[i] + ": " + texts[i]
 		n := u16len(line)
 		if used+n > 12000 {
+			// The newest message alone can pass the budget (a long turn is one
+			// message with all its tool calls): keep its end, or the evaluator
+			// would read nothing at all.
+			if len(lines) == 0 {
+				lines = []string{roles[i] + ": " + clipEnds(texts[i], 0, 12000)}
+			}
 			lines = append([]string{"[earlier turns omitted]"}, lines...)
 			break
 		}

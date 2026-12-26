@@ -3,6 +3,7 @@ package threadshttp
 import (
 	"encoding/json"
 	"os"
+	"strings"
 	"testing"
 
 	"github.com/yetone/alma/server-go/internal/jsonx"
@@ -32,5 +33,14 @@ func TestGoalTranscriptCases(t *testing.T) {
 		if _, got, ok := goalTranscriptLine(m); !ok || got != c.Want {
 			t.Errorf("%s: ok=%v\n got %q\nwant %q", c.Name, ok, got, c.Want)
 		}
+	}
+}
+
+// A long turn is one message with all its tool calls; dropping it whole left
+// the evaluator nothing to judge (electron/goal.test.ts has the same case).
+func TestGoalTranscriptKeepsTheEndOfALongNewestMessage(t *testing.T) {
+	out := goalTranscript([]string{"user", "assistant"}, []string{"go", strings.Repeat("x", 13000) + " exit code 0"})
+	if !strings.HasPrefix(out, "[earlier turns omitted]\n\nassistant: …xxx") || !strings.HasSuffix(out, " exit code 0") || len(out) > 12100 {
+		t.Fatalf("%d bytes: %.60q", len(out), out)
 	}
 }

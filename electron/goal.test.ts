@@ -170,6 +170,17 @@ describe('applyDecision', () => {
 });
 
 describe('buildTranscript', () => {
+    // A long turn is one message with all its tool calls; dropping it whole left the evaluator nothing to judge.
+    it('keeps the end of a newest message that alone passes the budget', () => {
+        const out = buildTranscript([
+            { role: 'user', text: 'go' },
+            { role: 'assistant', text: `${'x'.repeat(13_000)} exit code 0` },
+        ]);
+        expect(out.startsWith('[earlier turns omitted]\n\nassistant: …xxx')).toBe(true);
+        expect(out.endsWith(' exit code 0')).toBe(true);
+        expect(out.length).toBeLessThan(12_100);
+    });
+
     it('keeps the tail, where the evidence is', () => {
         const msgs = Array.from({ length: 40 }, (_, i) => ({ role: 'assistant', text: `line ${i}` }));
         const out = buildTranscript(msgs, 120);
