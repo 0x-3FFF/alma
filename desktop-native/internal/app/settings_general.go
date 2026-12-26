@@ -30,7 +30,7 @@ var translateTargets = []selOpt{
 const uiLanguageSystem = "system"
 
 // uiLanguages is getSupportedLanguages().
-var uiLanguages = []selOpt{{"en", "English"}, {"zh", "中文"}, {"ja", "日本語"}, {"ru", "Русский"}}
+var uiLanguages = []selOpt{{"en", "English"}, {"zh", "中文"}, {"ja", "日本語"}, {"ru", "Русский"}, {"vi", "Tiếng Việt"}}
 
 // uiLanguageStored maps the Language row's value to general.language:
 // System is stored as "" (no explicit language).
