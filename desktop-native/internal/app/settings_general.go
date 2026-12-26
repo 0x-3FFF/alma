@@ -30,7 +30,7 @@ var translateTargets = []selOpt{
 const uiLanguageSystem = "system"
 
 // uiLanguages is getSupportedLanguages().
-var uiLanguages = []selOpt{{"en", "English"}, {"zh", "中文"}, {"ja", "日本語"}, {"ru", "Русский"}, {"vi", "Tiếng Việt"}}
+var uiLanguages = []selOpt{{"en", "English"}, {"zh", "简体中文"}, {"zh-TW", "繁體中文"}, {"ja", "日本語"}, {"ru", "Русский"}, {"ko", "한국어"}, {"vi", "Tiếng Việt"}, {"tr", "Türkçe"}}
 
 // uiLanguageStored maps the Language row's value to general.language:
 // System is stored as "" (no explicit language).
@@ -43,7 +43,7 @@ func uiLanguageStored(v string) string {
 
 // uiLanguageValue is the Language row's value: System when this computer's
 // general.language names no language (unset, "", "auto" or "system"), else
-// the stored tag. On a remote computer's settings page it is this
+// the option its tag reads ("zh-CN" is 简体中文). On a remote computer's settings page it is this
 // computer's, as the words are.
 func (a *App) uiLanguageValue() string {
 	var g map[string]any
@@ -61,7 +61,7 @@ func (a *App) uiLanguageValue() string {
 	case "", "auto", "system":
 		return uiLanguageSystem
 	}
-	return v
+	return i18n.CatalogOf(v)
 }
 
 // generalAdvancedAnchors are the rows inside General's Advanced fold; a

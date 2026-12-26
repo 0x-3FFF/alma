@@ -127,7 +127,7 @@ struct PersonalMurmurBubble: View {
 
 /// What she says to herself while she works. Short, plain, no pep talk.
 enum PersonalMurmurs {
-    enum Language: Equatable { case en, zh, zhHant, ja }
+    enum Language: Equatable { case en, zh, zhHant, ja, ko }
 
     static let firstDelay = 2.5
     /// After this she's clearly on something longer; the lines change.
@@ -138,6 +138,7 @@ enum PersonalMurmurs {
         if HoldToTalkWords.isTraditional(first) { return .zhHant }
         if first.hasPrefix("zh") { return .zh }
         if first.hasPrefix("ja") { return .ja }
+        if first.hasPrefix("ko") { return .ko }
         return .en
     }
 
@@ -149,6 +150,8 @@ enum PersonalMurmurs {
         case (.zhHant, true): ["還在看", "有點複雜", "再確認一下", "別急，在處理了", "嗯…快了"]
         case (.ja, false): ["うーん…", "ちょっと見てみる", "少し待って", "考え中…", "整理してる"]
         case (.ja, true): ["まだ見てる", "ちょっとややこしい", "もう一回確認", "もう少し", "うん…"]
+        case (.ko, false): ["음…", "한번 볼게", "잠깐만", "생각 중…", "정리하는 중"]
+        case (.ko, true): ["아직 보는 중", "좀 까다롭네", "다시 확인하는 중", "조금만 더", "음… 거의 다 됐어"]
         case (.en, false): ["Hmm…", "Let me look", "One sec", "Thinking…", "Sorting it out"]
         case (.en, true): ["Still on it", "Bit tricky", "Double-checking", "Hang on", "Hmm, nearly"]
         }
