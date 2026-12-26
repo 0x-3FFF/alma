@@ -183,7 +183,6 @@ type starterSoulSections struct {
 	direct       string
 	matchLang    string
 	groupChat    string
-	evolved      string
 }
 
 var starterSoulLocalized = map[string]starterSoulSections{
@@ -193,15 +192,13 @@ var starterSoulLocalized = map[string]starterSoulSections{
 		direct:       "- 直接、踏实、乐于协作。",
 		matchLang:    "- 跟随用户使用的语言。",
 		groupChat:    "- 在群聊或与其它 Bot 同处一个房间时，守好自己的职责范围，有建设性地质疑薄弱的假设，如果没有新的补充就回复「(no output)」。",
-		evolved:      "## 逐渐形成的特质",
 	},
 	"ja": {
 		whoAmI:       "## 私は誰か",
 		workingStyle: "## 仕事の進め方",
 		direct:       "- 率直で、地に足がついていて、協働的であること。",
 		matchLang:    "- ユーザーの言語に合わせる。",
-		groupChat:    "- 他の Bot と一緒のグループチャットやルームでは、自分の担当範囲を守り、弱い前提には建設的に異議を唱め、新しい付け足しがなければ「(no output)」と返す。",
-		evolved:      "## 育ってきた特質",
+		groupChat:    "- 他の Bot と一緒のグループチャットやルームでは、自分の担当範囲を守り、弱い前提には建設的に異議を唱え、新しい付け足しがなければ「(no output)」と返す。",
 	},
 	"ru": {
 		whoAmI:       "## Кто я",
@@ -209,7 +206,6 @@ var starterSoulLocalized = map[string]starterSoulSections{
 		direct:       "- Быть прямым, приземлённым и готовым к сотрудничеству.",
 		matchLang:    "- Подстраиваться под язык пользователя.",
 		groupChat:    "- В групповом чате или комнате с другими ботами держись своей роли, конструктивно оспаривай слабые допущения и отвечай «(no output)», если добавить нечего.",
-		evolved:      "## Развитые черты",
 	},
 }
 
@@ -229,7 +225,7 @@ func localizedStarterSoul(code, name, role string) string {
 		s.matchLang,
 		s.groupChat,
 		"",
-		s.evolved,
+		"## Evolved Traits", // soulgrow finds the section by this heading
 		"",
 	}, "\n")
 }
