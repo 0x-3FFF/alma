@@ -1,4 +1,4 @@
-# 599: Codex warmup lost the system prompt and the user's title source
+# 646: Codex warmup lost the system prompt and the user's title source
 
 2026-12-26 · Reported by later0day on GitHub.
 
