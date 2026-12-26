@@ -649,6 +649,10 @@ class EnvProxyDispatcher extends Dispatcher {
         if (!origin) {
             return this.direct.dispatch(options, handler);
         }
+        // A name without a dot (http://ollama:11434 beside Alma in Docker,
+        // http://nas) is on the user's own network: direct.
+        const host = new URL(origin).hostname;
+        if (!host.includes('.') && !host.startsWith('[')) return this.direct.dispatch(options, handler);
         const uri = resolveEnvProxy(origin, process.env, getNetworkSettings().proxy.bypass);
         return this.forUri(uri).dispatch(options, handler);
     }

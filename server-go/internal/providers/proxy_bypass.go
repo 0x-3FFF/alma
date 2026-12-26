@@ -281,9 +281,14 @@ func (s *netSettings) bypassProxy(u *url.URL) {
 
 // applyEnvProxyFallback resolves HTTP_PROXY/HTTPS_PROXY/ALL_PROXY/SOCKS_SERVER
 // via sysproxy.FromEnv without caching so env changes take effect immediately.
-// Callers must have already checked shouldBypassProxyURL.
+// Callers must have already checked shouldBypassProxyURL. A name without a
+// dot (http://ollama:11434 beside Alma in Docker, http://nas) is on the
+// user's own network: direct.
 func (s *netSettings) applyEnvProxyFallback(u *url.URL) {
 	if u == nil {
+		return
+	}
+	if h := normalizeHostForBypass(u.Hostname()); net.ParseIP(h) == nil && !strings.Contains(h, ".") {
 		return
 	}
 	uri := sysproxy.FromEnv(os.Getenv).For(u.String())
@@ -291,8 +296,39 @@ func (s *netSettings) applyEnvProxyFallback(u *url.URL) {
 		return
 	}
 	if p, ok := proxySettingsFromURI(uri); ok {
+		p.Username, p.Password = envProxyLogin(u, p)
 		s.Proxy = p
 	}
+}
+
+// envProxyLogin is the user:password of the variable sysproxy.FromEnv took p
+// from for u (its Proxy has none).
+func envProxyLogin(u *url.URL, p proxySettings) (user, password string) {
+	own := "http_proxy"
+	if scheme := strings.ToLower(u.Scheme); scheme == "https" || scheme == "wss" {
+		own = "https_proxy"
+	}
+	for _, k := range []string{"all_proxy", own, "socks_server"} {
+		v := os.Getenv(k)
+		if v == "" {
+			v = os.Getenv(strings.ToUpper(k))
+		}
+		if v = strings.TrimSpace(v); v == "" {
+			continue
+		}
+		if !strings.Contains(v, "://") {
+			v = "http://" + v
+		}
+		e, err := url.Parse(v)
+		if err != nil || e.User == nil {
+			continue
+		}
+		if from := sysproxy.ParseProxy(v, "http"); from != nil && from.Host == p.Host && from.Port == p.Port {
+			password, _ = e.User.Password()
+			return e.User.Username(), password
+		}
+	}
+	return "", ""
 }
 
 // shouldBypassProxyHost checks proxy bypass given only a host (e.g. SystemProxy).

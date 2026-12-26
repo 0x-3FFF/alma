@@ -1,3 +1,6 @@
+import http from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { request } from 'undici';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 let storedSettings: { settingsData: string } | null = null;
@@ -52,6 +55,26 @@ describe('env proxy fallback (issue #251)', () => {
         storedSettings = { settingsData: JSON.stringify({ network: { proxy: { bypass: 'corp.example' } } }) };
         invalidateNetworkSettingsCache();
         expect(getProxyUndiciDispatcher()).toBeDefined();
+    });
+
+    it('asks the env proxy for an internet host, not for a name without a dot', async () => {
+        const asked: string[] = [];
+        const proxy = http.createServer();
+        proxy.on('connect', (req, socket) => {
+            asked.push(String(req.url));
+            socket.end('HTTP/1.1 502 Bad Gateway\r\n\r\n');
+        });
+        await new Promise<void>(done => proxy.listen(0, '127.0.0.1', done));
+        try {
+            process.env.HTTP_PROXY = `http://127.0.0.1:${(proxy.address() as AddressInfo).port}`;
+            const dispatcher = getProxyUndiciDispatcher()!;
+            await expect(request('http://upstream.env251.invalid/v1/models', { dispatcher })).rejects.toThrow();
+            expect(asked).toEqual(['upstream.env251.invalid:80']);
+            await expect(request('http://alma-no-such-host:1/v1/models', { dispatcher })).rejects.toThrow();
+            expect(asked).toHaveLength(1);
+        } finally {
+            proxy.close();
+        }
     });
 
     it('returns undefined when unconfigured and no env proxy is set', () => {

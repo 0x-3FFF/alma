@@ -2,6 +2,7 @@ package providers
 
 import (
 	"context"
+	"encoding/base64"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -28,6 +29,8 @@ func clearProxyEnv(t *testing.T) {
 // do not fall back.
 func TestEnvProxyFallback(t *testing.T) {
 	up := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// A tunnel kept open serves the next case too, unseen by the proxy.
+		w.Header().Set("Connection", "close")
 		io.WriteString(w, "via "+r.Host)
 	}))
 	defer up.Close()
@@ -103,6 +106,52 @@ func TestEnvProxyFallback(t *testing.T) {
 		}
 		if got := len(envTargets()); got != before {
 			t.Fatalf("proxy.bypass target hit env proxy: %d -> %d", before, got)
+		}
+	})
+
+	// A name without a dot (a container, a NAS) is the user's own network.
+	t.Run("a name without a dot stays direct", func(t *testing.T) {
+		clearProxyEnv(t)
+		t.Setenv("HTTP_PROXY", "http://"+envProxyAddr)
+		before := len(envTargets())
+		fetch := LLMFetch(LLMFetchOptions{DB: llmDB(t, `{"llmTimeout":0}`)})
+		req, _ := http.NewRequest(http.MethodGet, "http://alma-no-such-host:1/v1/models", nil)
+		if _, err := fetch(req); err == nil {
+			t.Fatal("answered")
+		}
+		if got := len(envTargets()); got != before {
+			t.Fatalf("env proxy asked for a LAN name: %d -> %d", before, got)
+		}
+	})
+
+	// The variable's user:password goes with the request, as Node sends it.
+	t.Run("signs in to the env proxy", func(t *testing.T) {
+		logins := make(chan string, 4)
+		proxy := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			logins <- r.Header.Get("Proxy-Authorization")
+			w.WriteHeader(http.StatusProxyAuthRequired)
+		}))
+		defer proxy.Close()
+		addr := strings.TrimPrefix(proxy.URL, "http://")
+		for _, c := range []struct{ key, value string }{
+			{"HTTP_PROXY", "http://me:p%40ss@" + addr},
+			{"all_proxy", "me:p%40ss@" + addr},
+		} {
+			clearProxyEnv(t)
+			t.Setenv(c.key, c.value)
+			fetch := LLMFetch(LLMFetchOptions{DB: llmDB(t, `{"llmTimeout":0}`)})
+			req, _ := http.NewRequest(http.MethodGet, target, nil)
+			if resp, err := fetch(req); err == nil {
+				resp.Body.Close()
+			}
+			select {
+			case got := <-logins:
+				if want := "Basic " + base64.StdEncoding.EncodeToString([]byte("me:p@ss")); got != want {
+					t.Errorf("%s: Proxy-Authorization %q, want %q", c.key, got, want)
+				}
+			default:
+				t.Errorf("%s: the proxy was not asked", c.key)
+			}
 		}
 	})
 
