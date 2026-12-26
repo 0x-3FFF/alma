@@ -221,7 +221,7 @@ func NewOrchestrator(reg *Registry) *Orchestrator {
 	})
 	if reg != nil {
 		reg.AddOnChange(func() {
-			o.emitBotChanged(context.Background())
+			o.emitBotsChanged(context.Background())
 		})
 	}
 	return o
@@ -241,14 +241,6 @@ func (o *Orchestrator) getHost() RoomHost {
 	return h
 }
 
-// emitBotChanged tells clients to reread bots, proposals, and group
-// memberships. o.mu must not be held.
-func (o *Orchestrator) emitBotChanged(ctx context.Context) {
-	if h := o.getHost(); h != nil {
-		h.Broadcast(ctx, "bot_state_changed", map[string]any{})
-	}
-}
-
 // emitRoomChanged tells clients to reread the room. It carries the members
 // thinking now, so a client can light them up without the reread (which
 // may come back after the next change). o.mu must not be held.
@@ -262,7 +254,8 @@ func (o *Orchestrator) emitRoomChanged(ctx context.Context, threadID string) {
 	}
 }
 
-// emitBotsChanged tells clients to reread the list of bots.
+// emitBotsChanged tells clients to reread bots, proposals, and group
+// memberships. o.mu must not be held.
 func (o *Orchestrator) emitBotsChanged(ctx context.Context) {
 	if h := o.getHost(); h != nil {
 		h.Broadcast(ctx, "bot_state_changed", map[string]any{})
