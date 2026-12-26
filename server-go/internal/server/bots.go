@@ -1015,6 +1015,16 @@ func (h *serverBotHost) StopGeneration(threadID string) {
 	}
 }
 
+func botLaneUserMessage(opts bots.StartBotTurnOpts) *jsonx.Object {
+	part := jsonx.NewObject()
+	part.Set("type", "text")
+	part.Set("text", opts.UserText)
+	um := jsonx.NewObject()
+	um.Set("role", "user")
+	um.Set("parts", append([]any{part}, opts.FileParts...))
+	return um
+}
+
 func (h *serverBotHost) StartBotTurn(ctx context.Context, opts bots.StartBotTurnOpts) error {
 	if h.s.Threads == nil {
 		return fmt.Errorf("threads service unavailable")
@@ -1047,14 +1057,7 @@ func (h *serverBotHost) StartBotTurn(ctx context.Context, opts bots.StartBotTurn
 	data.Set("threadId", opts.ThreadID)
 	data.Set("model", model)
 	if opts.UserText != "" {
-		// A room lane is shown the room's new messages as its user message.
-		part := jsonx.NewObject()
-		part.Set("type", "text")
-		part.Set("text", opts.UserText)
-		um := jsonx.NewObject()
-		um.Set("role", "user")
-		um.Set("parts", []any{part})
-		data.Set("userMessage", um)
+		data.Set("userMessage", botLaneUserMessage(opts))
 	} else {
 		data.Set("userMessage", nil)
 	}
@@ -1278,10 +1281,24 @@ func (h *serverBotHost) RoomLog(ctx context.Context, threadID string, limit int)
 		line := roomAuthor(mo, md)
 		authors[id] = line
 		text := extractTextParts(mo)
+		var files []any
+		parts, _ := mo.Val("parts").([]any)
+		for _, p := range parts {
+			part, ok := jsonx.AsObject(p)
+			if !ok || part.Val("type") != "file" {
+				continue
+			}
+			if url, _ := part.Val("url").(string); url != "" {
+				files = append(files, part)
+			}
+		}
+		if text == "" && len(files) > 0 {
+			text = "[attachment]"
+		}
 		if line.Kind == "" || text == "" || personal.IsQuietRunReply(text) || jsonx.Truthy(md.Val("personalDuplicateOf")) {
 			continue
 		}
-		line.ID, line.Text, line.Seq = id, text, seq
+		line.ID, line.Text, line.FileParts, line.Seq = id, text, files, seq
 		if createdRaw.Valid {
 			if t, err := time.Parse(time.RFC3339Nano, createdRaw.String); err == nil {
 				line.At = t
