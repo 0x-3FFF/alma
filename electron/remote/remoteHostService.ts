@@ -149,16 +149,27 @@ function sshMux(): boolean {
     return process.platform !== 'win32';
 }
 
-export function buildSshArgs(host: RemoteHost, opts?: { forTty?: boolean; independent?: boolean }): string[] {
+/**
+ * A file helper's runs. They share the signed-in connection like any other run
+ * (a security key is touched once per host, not once per run), and on a
+ * timeout leave it open: it may carry live chats.
+ */
+export interface SshShare {
+    /** Never reset the shared connection. */
+    independent?: boolean;
+    /** Sign in on a connection of its own (the retry of a start). */
+    alone?: boolean;
+}
+
+export function buildSshArgs(host: RemoteHost, opts?: { forTty?: boolean } & SshShare): string[] {
     const args: string[] = ['-o', 'ConnectTimeout=10', '-o', 'ServerAliveInterval=15', '-o', 'ServerAliveCountMax=4', '-o', 'StrictHostKeyChecking=accept-new'];
     if (!opts?.forTty) {
         args.push('-o', 'BatchMode=yes');
     }
     // ControlMaster multiplexing: unsupported by Windows OpenSSH — skip there.
     if (sshMux()) {
-        if (opts?.independent) {
-            // Explicitly override ~/.ssh/config too. File-helper recovery must
-            // never close a connection that carries an ACP conversation.
+        if (opts?.alone) {
+            // Said out loud, so ~/.ssh/config cannot share it either.
             args.push('-o', 'ControlMaster=no', '-o', 'ControlPath=none');
         } else {
             args.push(
@@ -294,7 +305,7 @@ export function sshTimeout(host: RemoteHost, secs: number, phase: 'sign-in' | 'c
 export function execOnHost(
     hostId: string,
     script: string,
-    opts?: { stdin?: Buffer | string; timeoutMs?: number; independent?: boolean }
+    opts?: { stdin?: Buffer | string; timeoutMs?: number } & SshShare
 ): Promise<HostExecResult> {
     return runOnHost(hostId, `sh -c ${shq(script)}`, opts);
 }
@@ -306,11 +317,11 @@ export function execOnHost(
 async function runOnHost(
     hostId: string,
     remote: string,
-    opts?: { stdin?: Buffer | string; timeoutMs?: number; quiet?: boolean; independent?: boolean }
+    opts?: { stdin?: Buffer | string; timeoutMs?: number; quiet?: boolean } & SshShare
 ): Promise<HostExecResult> {
     const host = getRemoteHost(hostId);
     const args = [...buildSshArgs(host, opts), host.sshTarget, remote];
-    const signingIn = opts?.independent || !(await masterUp(host));
+    const signingIn = opts?.alone || !(await masterUp(host));
     const timeoutMs = (opts?.timeoutMs ?? 30_000) + (signingIn ? sshTimeouts.signInGraceMs : 0);
     // A probe's failure is not the host's status.
     const mark = (partial: Omit<RemoteHostStatus, 'checkedAt'>) => {
@@ -326,7 +337,10 @@ async function runOnHost(
             if (settled) return;
             settled = true;
             let phase: 'sign-in' | 'command' | '' = '';
-            if (sshMux() && !opts?.independent) phase = signingIn && !(await masterUp(host)) ? 'sign-in' : 'command';
+            if (sshMux() && !opts?.alone) {
+                if (signingIn && !(await masterUp(host))) phase = 'sign-in';
+                else if (!opts?.independent) phase = 'command'; // says the connection was reset
+            }
             child.kill('SIGKILL');
             const { mark: short, message } = sshTimeout(host, Math.round(timeoutMs / 1000), phase);
             mark({ state: 'error', error: short });
