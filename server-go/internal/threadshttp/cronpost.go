@@ -118,9 +118,8 @@ func (s *Service) CronPost(ctx context.Context, threadID, text string, meta *jso
 			log.Printf("[cron-go] post thread %s: Node's index and broadcast of %s did not answer: %v", threadID, id, err)
 		}
 	}
-	// Release the thread write lock before reply notification: waking Node
-	// and waiting for the /ws/threads upstream must not block user writes,
-	// and a notification failure must never undo or retry the chat insert.
+	// The message is in: its notification holds no write lock, and a failed
+	// one neither undoes nor repeats the insert.
 	release()
 	if err := notify(ctx, threadID, id); err != nil {
 		log.Printf("[cron-go] post thread %s: reply notification of %s failed (message kept): %v", threadID, id, err)
