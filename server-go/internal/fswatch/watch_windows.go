@@ -16,16 +16,14 @@ func isPlatformUnsupportedWatchErr(err error) bool {
 	return errors.Is(err, windows.ERROR_INVALID_FUNCTION) || errors.Is(err, windows.ERROR_NOT_SUPPORTED)
 }
 
-// libuv's fs.watch on Windows: ReadDirectoryChangesW over the subtree with
+// Node's fs.watch on Windows: ReadDirectoryChangesW over the subtree with
 // this filter; ADDED, REMOVED and both RENAMED halves are a rename,
 // MODIFIED a change. A buffer overflow (no entries) reports no name, which
 // Node's watchTree drops.
 //
-// The filter is libuv's uv_fs_event_start mask exactly: no
-// FILE_NOTIFY_CHANGE_LAST_ACCESS. NTFS records the last access time on every
-// read, so with that bit a reader that touches a whole tree (a snapshot
-// scan, an indexer, an antivirus) turns into a change flood for every file
-// it reads — 87k reads ran the watcher at ~100 events/s for minutes.
+// FILE_NOTIFY_CHANGE_LAST_ACCESS is left out: NTFS stamps the access time on
+// every read, so a reader that goes over a whole tree (a snapshot scan, an
+// indexer, an antivirus) became a change event for every file it read.
 const winFilter = windows.FILE_NOTIFY_CHANGE_FILE_NAME | windows.FILE_NOTIFY_CHANGE_DIR_NAME |
 	windows.FILE_NOTIFY_CHANGE_ATTRIBUTES | windows.FILE_NOTIFY_CHANGE_SIZE |
 	windows.FILE_NOTIFY_CHANGE_LAST_WRITE |

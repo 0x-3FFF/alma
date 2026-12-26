@@ -8,7 +8,6 @@ import (
 	"log"
 	"os"
 	"path/filepath"
-	"regexp"
 	"sync"
 	"sync/atomic"
 	"syscall"
@@ -72,7 +71,6 @@ type coldFile struct {
 
 type darwinTree struct {
 	root      string
-	ignore    []*regexp.Regexp // the workspace's ignorePatterns, see loadIgnore
 	kq        int
 	wakeR     int
 	wakeW     int
@@ -115,7 +113,7 @@ func WatchTree(root string, l Listener, onErr func(error)) (io.Closer, error) {
 	}
 	unix.CloseOnExec(p[0])
 	unix.CloseOnExec(p[1])
-	t := &darwinTree{root: root, ignore: loadIgnore(root), kq: kq, wakeR: p[0], wakeW: p[1], fseR: -1, fseW: -1, l: l, onErr: onErr,
+	t := &darwinTree{root: root, kq: kq, wakeR: p[0], wakeW: p[1], fseR: -1, fseW: -1, l: l, onErr: onErr,
 		byFD: map[int]*kqNode{}, byRel: map[string]*kqNode{}, cold: map[string]coldFile{}, pollAt: time.Now().Add(darwinPoll), pend: map[string]string{}, done: make(chan struct{})}
 	var ev unix.Kevent_t
 	unix.SetKevent(&ev, t.wakeR, unix.EVFILT_READ, unix.EV_ADD)
@@ -247,15 +245,11 @@ func (t *darwinTree) watchDir(rel string, emit bool) bool {
 	return true
 }
 
-// ignores is ShouldIgnore plus the workspace's ignorePatterns: an excluded
-// folder is not watched, so it costs nothing here.
-func (t *darwinTree) ignores(rel string) bool { return ignoredBy(rel, t.ignore) }
-
 func (t *darwinTree) added(rel string, e kqEntry, emit bool) {
 	if emit {
 		t.queue(EventRename, rel)
 	}
-	if t.ignores(rel) {
+	if ShouldIgnore(rel) {
 		return
 	}
 	if e.dir {
