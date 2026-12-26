@@ -1040,7 +1040,12 @@ struct ThreadsView: View {
                             // the left, where its button is (Discord: 顺子).
                             .background(LeadingPush(firstIsLeading: { [personalHomeShown, path = $path] in
                                 personalHomeShown && path.wrappedValue.first == PersonalRoute.threads
-                            }).frame(width: 0, height: 0))
+                            }, list: LeadingPush.List(mayCome: { [personalHomeShown, path = $path] in
+                                personalHomeShown && path.wrappedValue.isEmpty
+                            }, set: { [path = $path] on in
+                                let to = on ? [PersonalRoute.threads] : []
+                                if path.wrappedValue != to { path.wrappedValue = to }
+                            })).frame(width: 0, height: 0))
                     }
                     // The tabs only over the list: her conversation and an
                     // open chat have their composer at the foot. Set on the
