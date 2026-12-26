@@ -71,7 +71,7 @@ describe('real alma CLI original message retrieval', () => {
     });
 
     it('renders AttemptCompletion results when assistant replies have no text parts or only narration', async () => {
-        const acServer = createServer((req, res) => {
+        const acServer = createServer((_req, res) => {
             res.setHeader('Content-Type', 'application/json');
             res.end(
                 JSON.stringify({

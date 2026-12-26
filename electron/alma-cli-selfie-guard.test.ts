@@ -15,7 +15,7 @@ async function runCli(args: string[], env: Record<string, string | undefined>) {
         if (v === undefined) delete mergedEnv[k];
     }
     try {
-        const { stdout, stderr } = await execFileAsync(process.execPath, [cliPath, ...args], { env: mergedEnv });
+        const { stdout, stderr } = await execFileAsync(process.execPath, [cliPath, ...args], { env: mergedEnv as NodeJS.ProcessEnv });
         return { code: 0, stdout, stderr };
     } catch (err) {
         const e = err as { code?: number; stdout?: string; stderr?: string };
