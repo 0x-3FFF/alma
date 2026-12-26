@@ -1882,6 +1882,9 @@ struct ThreadsView: View {
             // titles, and while refreshing the spinner in the room it opens
             // up. Pulling moves the list underneath, not this.
             VStack(spacing: 0) {
+                // No bar over the list: some air, which the titles keep
+                // once they are stuck at the top.
+                if listRaised { Color.clear.frame(height: RaisedList.air) }
                 if headerInPage { listHeader }
                 if inSidebar {
                     if facesShown { faces.padding(.top, 4).padding(.bottom, 12) }
