@@ -9422,7 +9422,7 @@ export class DatabaseService {
         const row = this.sqlite
             .prepare(
                 `WITH RECURSIVE project_tree(id, path) AS (
-                    SELECT ?1, ',' || ?1 || ',' FROM workspaces WHERE id = ?1
+                    SELECT id, ',' || id || ',' FROM workspaces WHERE id = ?
                     UNION ALL
                     SELECT w.id, project_tree.path || w.id || ','
                     FROM workspaces w JOIN project_tree ON w.parent_workspace_id = project_tree.id
