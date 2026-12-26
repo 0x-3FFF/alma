@@ -132,10 +132,20 @@ final class AppModel {
     private(set) var threads: [ChatThread] = []
     /// A row menu must not observe the whole list while Lead status is unknown.
     private var leadParentIds: Set<String> = []
+    @ObservationIgnored private var listedLeadParents: [String: String] = [:]
+    @ObservationIgnored private var liveLeadParents: [String: String] = [:]
+    @ObservationIgnored private var listedGenerating: Set<String> = []
 
     private func syncLeadParents() {
-        let parents = Set(threads.lazy.compactMap(\.leadParentId))
+        listedLeadParents.removeAll(keepingCapacity: true)
+        listedGenerating.removeAll(keepingCapacity: true)
+        for t in threads {
+            if let parent = t.leadParentId { listedLeadParents[t.id] = parent }
+            if t.isGenerating { listedGenerating.insert(t.id) }
+        }
+        let parents = Set(listedLeadParents.values)
         if parents != leadParentIds { leadParentIds = parents }
+        syncArchiveHolds()
     }
 
     private func replaceThreads(_ list: [ChatThread]) {
@@ -168,8 +178,8 @@ final class AppModel {
     private(set) var activeLeadIds: Set<String> = []
     /// Alma thread IDs that are Leads with at least one actively working child.
     private(set) var workingLeadIds: Set<String> = []
-    /// Those and the Leads above them: archiving one takes every level below along.
-    private(set) var leadIdsOverWork: Set<String> = []
+    /// Busy chats and their Leads, including those above a waiting turn.
+    private var leadIdsOverWork: Set<String> = []
     /// False until this computer has said which Leads work: until then a chat that leads others can't be archived.
     private(set) var leadsKnown = false
     /// Local Herdr pane IDs that are Leads with at least one actively working child.
@@ -512,7 +522,8 @@ final class AppModel {
         subagentWorkingIds = []
         activeLeadIds = []
         workingLeadIds = []
-        leadIdsOverWork = []
+        liveLeadParents = [:]
+        if !leadIdsOverWork.isEmpty { leadIdsOverWork = [] }
         leadsKnown = false
         workingHerdrLeadPaneIds = []
         leadChildIds = []
@@ -1287,7 +1298,10 @@ final class AppModel {
         for (tid, runs) in liveSubagentRuns where !runs.isEmpty {
             next.insert(tid)
         }
-        if subagentWorkingIds != next { subagentWorkingIds = next }
+        if subagentWorkingIds != next {
+            subagentWorkingIds = next
+            syncArchiveHolds()
+        }
     }
 
     private func settleLiveSubagents(threadId: String) async {
@@ -1315,7 +1329,12 @@ final class AppModel {
             return
         }
         guard self.api === api else { return }
+        applyLeads(answer)
+    }
+
+    private func applyLeads(_ answer: (leads: [LeadSummary], childThreads: [String])) {
         var ids: Set<String> = []
+        var parents: [String: String] = [:]
         var workingAlma: Set<String> = []
         var workingHerdr: Set<String> = []
         // The ones a lead has put away or handed over are on no lead's list.
@@ -1326,6 +1345,7 @@ final class AppModel {
             if l.ref.hasPrefix("alma:") {
                 let tid = String(l.ref.dropFirst(5))
                 if !tid.isEmpty {
+                    for child in l.childThreadIds { parents[child] = tid }
                     if active { ids.insert(tid) }
                     if l.working > 0 { workingAlma.insert(tid) }
                 }
@@ -1335,8 +1355,8 @@ final class AppModel {
         }
         if activeLeadIds != ids { activeLeadIds = ids }
         if workingLeadIds != workingAlma { workingLeadIds = workingAlma }
-        let over = Self.withLeadsAbove(threads, workingAlma)
-        if leadIdsOverWork != over { leadIdsOverWork = over }
+        liveLeadParents = parents
+        syncArchiveHolds()
         if !leadsKnown { leadsKnown = true }
         if workingHerdrLeadPaneIds != workingHerdr { workingHerdrLeadPaneIds = workingHerdr }
         if leadChildIds != kids {
@@ -1894,6 +1914,7 @@ final class AppModel {
                 for (tid, raw) in snapshots {
                     if let j = threads.firstIndex(where: { $0.id == tid }) { threads[j].apply(raw) }
                 }
+                syncLeadParents()
             }
             Log.app.error("setThreadStatus failed: \(error.localizedDescription)")
         }
@@ -1922,15 +1943,16 @@ final class AppModel {
         return (undo, threads.filter { can.contains($0.id) && $0.isArchived }.count)
     }
 
-    static func withLeadsAbove(_ threads: [ChatThread], _ ids: Set<String>) -> Set<String> {
-        guard !ids.isEmpty else { return [] }
-        let parents = Dictionary(threads.map { ($0.id, $0.leadParentId) }, uniquingKeysWith: { a, _ in a })
-        var out = ids
-        for id in ids {
-            var up = parents[id] ?? nil
-            while let lead = up, out.insert(lead).inserted { up = parents[lead] ?? nil }
+    /// The server follows both persisted and live links. A waiting turn can
+    /// still be generating even when the Lead reports zero working children.
+    private func syncArchiveHolds() {
+        var held = workingLeadIds.union(generatingIds).union(subagentWorkingIds).union(listedGenerating)
+        var pending = Array(held)
+        while let id = pending.popLast() {
+            if let parent = listedLeadParents[id], held.insert(parent).inserted { pending.append(parent) }
+            if let parent = liveLeadParents[id], held.insert(parent).inserted { pending.append(parent) }
         }
-        return out
+        if leadIdsOverWork != held { leadIdsOverWork = held }
     }
 
     static func leadsFirst(_ threads: [ChatThread], _ ids: Set<String>) -> [String] {
@@ -2178,7 +2200,7 @@ final class AppModel {
         let i = threads.firstIndex { $0.id == t.id }
         let oldParent = i.flatMap { threads[$0].leadParentId }
         if let i { threads[i] = t } else { threads.insert(t, at: 0) }
-        if t.leadParentId != oldParent { syncLeadParents() }
+        if t.leadParentId != oldParent || t.isGenerating != listedGenerating.contains(t.id) { syncLeadParents() }
         threads.sort { $0.updatedAt > $1.updatedAt }
         if t.leadParentId != nil { pruneSuppressedLeadChildUnseen() }
         if let at = unseenReplies[t.id], let read = t.readAt, read >= at {
@@ -2464,6 +2486,8 @@ final class AppModel {
             if generatingIds.contains(threadId) || threads.first(where: { $0.id == threadId })?.isGenerating == true { noteReplyEnded(threadId) }
             generatingIds.remove(threadId)
             if let i = threads.firstIndex(where: { $0.id == threadId }) { threads[i].isGenerating = false }
+            listedGenerating.remove(threadId)
+            syncArchiveHolds()
         }
         guard let m = threadModels[threadId] else { return }
         m.replyFinished(at: at)
@@ -2768,6 +2792,8 @@ final class AppModel {
             for i in threads.indices where threads[i].isGenerating != generatingIds.contains(threads[i].id) {
                 threads[i].isGenerating.toggle()
             }
+            listedGenerating = generatingIds
+            syncArchiveHolds()
             let nextSub = Set(e.data["subagents"]?.array?.compactMap(\.string) ?? [])
             subagentSnapshotIds = nextSub
             for tid in Array(liveSubagentRuns.keys) where !nextSub.contains(tid) {
@@ -2794,6 +2820,8 @@ final class AppModel {
                 }
             }
             if let i = threads.firstIndex(where: { $0.id == id }), threads[i].isGenerating != on { threads[i].isGenerating = on }
+            if on { listedGenerating.insert(id) } else { listedGenerating.remove(id) }
+            syncArchiveHolds()
             bots.handleThreadGenerating(threadId: id, isGenerating: on, data: e.data)
             if e.data["reason"]?.string != "reset", on || was {
                 bumpThreadActivity(id, at: e.timestamp)
