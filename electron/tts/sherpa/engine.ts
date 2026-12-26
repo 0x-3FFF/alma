@@ -151,7 +151,9 @@ async function ensureReadyForLang(lang: SpeechLang, signal?: AbortSignal, opts: 
         await task;
         downloadFailures.clear(lang);
     } catch (err) {
-        if (!signal?.aborted) downloadFailures.fail(lang, err);
+        // A connection that never opened cost nothing: the next try may go through.
+        const offline = err instanceof Error && /: fetch failed$/.test(err.message);
+        if (!signal?.aborted && !offline) downloadFailures.fail(lang, err);
         throw err;
     } finally {
         loading.delete(lang);
