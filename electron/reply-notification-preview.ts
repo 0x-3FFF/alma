@@ -166,12 +166,18 @@ function cleanReplySegment(raw: string): string {
 /**
  * Extract the text from the final reply phase of an assistant message's parts:
  * drops any text emitted before the last tool call, uses `tool-AttemptCompletion`
- * result when present, ignores native `reasoning` parts, and returns `""` for
- * tool-calls-only turns (never falling back to pre-tool narration).
+ * result when present and ignores native `reasoning` parts. A turn that ends on
+ * a tool call (a card drawn, a file sent) gives the last text before it; one
+ * without text gives `""`.
  */
 export function extractFinalReplyNotificationText(parts: unknown): string {
     if (!Array.isArray(parts)) return '';
     let texts: string[] = [];
+    let last: string[] = [];
+    const next = (t: string[]) => {
+        if (texts.length) last = texts;
+        texts = t;
+    };
 
     for (const part of parts) {
         if (!part || typeof part !== 'object') continue;
@@ -187,13 +193,13 @@ export function extractFinalReplyNotificationText(parts: unknown): string {
         } else if (type === 'tool-AttemptCompletion') {
             const result = attemptCompletionResult(candidate);
             const cleaned = result ? cleanReplySegment(result) : '';
-            texts = cleaned.trim() ? [cleaned] : [];
+            next(cleaned.trim() ? [cleaned] : []);
         } else if (type === 'dynamic-tool' || type.startsWith('tool-')) {
-            texts = [];
+            next([]);
         }
     }
 
-    return texts.join('\n').trim();
+    return (texts.length ? texts : last).join('\n').trim();
 }
 
 /** Clamp to 110 UTF-16 code units, dropping a trailing lone high surrogate. */

@@ -39,7 +39,7 @@ describe('buildReplyNotificationPreview', () => {
         expect(buildReplyNotificationPreview(parts)).toBe('Login crash is fixed and all tests pass.');
     });
 
-    it('returns empty for tool-calls-only turns without falling back to pre-tool narration', () => {
+    it('gives the last text before the tool call a turn ends on, and nothing without text', () => {
         expect(buildReplyNotificationPreview([{ type: 'tool-Bash', input: {} }])).toBe('');
         expect(
             buildReplyNotificationPreview([
@@ -47,13 +47,16 @@ describe('buildReplyNotificationPreview', () => {
                 { type: 'text', text: 'Running the migration script now...' },
                 { type: 'tool-Bash', state: 'output-available', input: {}, output: 'done' },
             ])
-        ).toBe('');
+        ).toBe('Running the migration script now...');
         expect(
             buildReplyNotificationPreview([
                 { type: 'text', text: 'Checking status...' },
                 { type: 'dynamic-tool', toolName: 'mcp_check', state: 'output-available', input: {}, output: 'ok' },
+                { type: 'text', text: 'All 4 services are up.\n\nThe chart:' },
+                { type: 'dynamic-tool', toolName: 'widgetRenderer', state: 'output-available', input: {}, output: 'ok' },
+                { type: 'tool-TodoWrite', state: 'output-available', input: {}, output: 'ok' },
             ])
-        ).toBe('');
+        ).toBe('All 4 services are up.');
     });
 
     it('uses tool-AttemptCompletion result as the final reply when present', () => {
@@ -75,12 +78,12 @@ describe('buildReplyNotificationPreview', () => {
         ];
         expect(buildReplyNotificationPreview(inputOnly)).toBe('All set.');
 
-        // Empty AttemptCompletion does not fall back to pre-tool narration.
+        // An empty AttemptCompletion says nothing itself: the text before it.
         const emptyCompletion = [
             { type: 'text', text: 'Working on it.' },
             { type: 'tool-AttemptCompletion', state: 'output-available', input: {}, output: {} },
         ];
-        expect(buildReplyNotificationPreview(emptyCompletion)).toBe('');
+        expect(buildReplyNotificationPreview(emptyCompletion)).toBe('Working on it.');
     });
 
     it('prefers model-authored overview over reply parts', () => {
@@ -101,13 +104,16 @@ describe('buildReplyNotificationPreview', () => {
         expect(isWholeNoOutputSentinel(buildReplyNotificationPreview(silentMessage.parts))).toBe(true);
         expect(isWholeNoOutputSentinel(buildReplyNotificationPreview([{ type: 'text', text: 'Deployed.' }], '  (no output) '))).toBe(true);
 
-        // Pre-tool sentinel followed by tool call has no final text at all.
+        // The sentinel before a last tool call is still the sentinel: the
+        // caller notifies nobody.
         expect(
-            buildReplyNotificationPreview([
-                { type: 'text', text: '(no output)' },
-                { type: 'tool-Bash', input: {} },
-            ])
-        ).toBe('');
+            isWholeNoOutputSentinel(
+                buildReplyNotificationPreview([
+                    { type: 'text', text: '(no output)' },
+                    { type: 'tool-Bash', input: {} },
+                ])
+            )
+        ).toBe(true);
     });
 
     it('strips Christmas markers from final reply text', () => {

@@ -364,9 +364,16 @@ func cleanReplySegment(raw string) string {
 
 // replyFinalTextFromParts extracts the text from the final reply phase (after
 // the last tool call, or the tool-AttemptCompletion result), stripping inline
-// think blocks and Christmas markers. Tool-calls-only turns return "".
+// think blocks and Christmas markers. A turn that ends on a tool call (a card
+// drawn, a file sent) gives the last text before it; one without text gives "".
 func replyFinalTextFromParts(parts []any) string {
-	var texts []string
+	var texts, last []string
+	next := func(t []string) {
+		if len(texts) > 0 {
+			last = texts
+		}
+		texts = t
+	}
 	for _, p := range parts {
 		po, ok := jsonx.AsObject(p)
 		if !ok {
@@ -386,14 +393,17 @@ func replyFinalTextFromParts(parts []any) string {
 		case typ == "tool-AttemptCompletion":
 			if res := attemptCompletionResult(po); res != "" {
 				if cleaned := cleanReplySegment(res); jsonx.TrimJS(cleaned) != "" {
-					texts = []string{cleaned}
+					next([]string{cleaned})
 					continue
 				}
 			}
-			texts = nil
+			next(nil)
 		case typ == "dynamic-tool" || strings.HasPrefix(typ, "tool-"):
-			texts = nil
+			next(nil)
 		}
+	}
+	if len(texts) == 0 {
+		texts = last
 	}
 	return jsonx.TrimJS(strings.Join(texts, "\n"))
 }
@@ -514,7 +524,7 @@ func (s *Server) replyNotifyGo(ctx context.Context, db *sql.DB, threadID, messag
 		}
 		preview = previewClamp(collapseJS(firstParagraph(text)))
 	}
-	if preview == "" {
+	if preview == "" || nooutput.IsWholeSentinel(preview) {
 		return nil
 	}
 	// Alma restating the reply she just sent (personal main chat): the

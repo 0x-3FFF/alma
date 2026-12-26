@@ -309,9 +309,16 @@ func qwNtAttemptCompletionResult(p api.Part) string {
 
 // qwNtReplyPreview is the first paragraph of the final reply phase (after the
 // last tool call, or the tool-AttemptCompletion result), whitespace collapsed,
-// clamped to 110 characters; "" for a tool-only turn.
+// clamped to 110 characters. A turn that ends on a tool call (a card drawn, a
+// file sent) gives the last text before it; one without text gives "".
 func qwNtReplyPreview(parts []api.Part) string {
-	var texts []string
+	var texts, last []string
+	next := func(t []string) {
+		if len(texts) > 0 {
+			last = texts
+		}
+		texts = t
+	}
 	for _, p := range parts {
 		switch {
 		case p.Type == "text":
@@ -321,14 +328,17 @@ func qwNtReplyPreview(parts []api.Part) string {
 		case p.Type == "tool-AttemptCompletion":
 			if res := qwNtAttemptCompletionResult(p); res != "" {
 				if cleaned := qwNtCleanReplySegment(res); strings.TrimSpace(cleaned) != "" {
-					texts = []string{cleaned}
+					next([]string{cleaned})
 					continue
 				}
 			}
-			texts = nil
+			next(nil)
 		case p.Type == "dynamic-tool" || strings.HasPrefix(p.Type, "tool-"):
-			texts = nil
+			next(nil)
 		}
+	}
+	if len(texts) == 0 {
+		texts = last
 	}
 	text := strings.TrimSpace(strings.Join(texts, "\n"))
 	if text == "" {
