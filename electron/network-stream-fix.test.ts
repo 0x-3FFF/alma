@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createParser } from 'eventsource-parser';
 import { createOpenAI } from '@ai-sdk/openai';
 import { streamText } from 'ai';
+import { createOpenaiCompatible } from './copilot-sdk';
 import {
     ALMA_ACTIVITY_KEY_HEADER,
     addSSEActivityListener,
@@ -472,9 +473,16 @@ describe('createOpenAIStreamFixTransform', () => {
             ])
         ).toBe('spec ok');
 
-        // 8. Copilot puts another id on every event: the text still comes once
+        // 8. Copilot puts another id on every event: its reader still shows the text once
+        const runCopilotText = async (events: unknown[]) => {
+            const sse = events.map(ev => `data: ${JSON.stringify(ev)}\n\n`).join('');
+            const fetchFn = wrapFetchWithOpenAIStreamFix((async () => new Response(sse, { headers: { 'content-type': 'text/event-stream' } })) as typeof fetch);
+            const copilot = createOpenaiCompatible({ apiKey: 'test-key', baseURL: 'https://api.example.test/v1', fetch: fetchFn });
+            return await streamText({ model: copilot.responses('gpt-5'), prompt: 'hi' }).text;
+        };
         expect(
-            await runResponsesText([
+            await runCopilotText([
+                { type: 'response.created', response: { id: 'resp_c', created_at: 1, model: 'gpt-5' } },
                 { type: 'response.output_item.added', output_index: 0, item: { type: 'message', id: 'A' } },
                 { type: 'response.output_text.delta', item_id: 'B', output_index: 0, content_index: 0, delta: 'once ' },
                 { type: 'response.output_text.delta', item_id: 'C', output_index: 0, content_index: 0, delta: 'only' },
