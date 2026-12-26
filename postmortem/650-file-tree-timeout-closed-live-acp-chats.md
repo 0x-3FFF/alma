@@ -14,13 +14,14 @@ therefore close an unrelated conversation. Node additionally cleared the child
 slot before its close handler ran, leaving peer requests and timers behind;
 those timers could later kill a replacement helper.
 
-Filesystem helpers now own independent SSH connections, explicitly overriding
-ControlMaster and ControlPath from the user's SSH config. Preparation, upload
-and runtime provisioning use independent connections too. Automatic timeout
-and startup recovery retire only the affected helper. Pending calls are
-settled together, and old process events/timers cannot affect a replacement.
-File writes and prompts are not automatically replayed. Explicitly disconnecting
-a host retains its existing shared-master reset behavior.
+Filesystem helpers now share the signed-in connection and never reset it, so a
+host that needs a password or a security key asks once. Preparation, upload
+and runtime provisioning do the same. Only the second try at starting a helper
+signs in on its own (ControlMaster and ControlPath off), for a master that
+really is dead. Automatic timeout and startup recovery retire only the affected
+helper. Pending calls are settled together, and old process events/timers
+cannot affect a replacement. File writes and prompts are not automatically
+replayed. Explicitly disconnecting a host still resets the shared master.
 
 The remote sidebar walk also lacked the local tree's limits. It now walks
 breadth-first with a 20,000-entry cap, a 15-second scan budget and at most 13
@@ -59,8 +60,9 @@ the separate Go transport integration test.
 ## Live validation
 
 These measurements ran on macOS with the native Preview v0.4.3071, carrying
-local equivalents of the separate #312 and #366 fixes. This PR does not include
-those patches. The PR branch is independently rebased onto main v0.4.3100.
+local equivalents of the separate #312 and #366 fixes, with helpers that signed in on
+their own connections. Sharing the signed-in one came at the merge and has not
+been through these live runs.
 
 | Path | Repeated fault | Result |
 | --- | --- | --- |
