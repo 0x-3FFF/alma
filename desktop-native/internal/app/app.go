@@ -86,6 +86,7 @@ type App struct {
 	socket     *api.Socket
 	ctx        context.Context
 	cancel     context.CancelFunc
+	looks      idleLooks                   // what a poll asks before it wakes the UI thread (idle_looks.go)
 	picFrame   atomic.Uint64               // monotonic UI frame counter for image-cache pinning (mem_cache.go)
 	sf         sfState                     // which chats a frame drew, for streamed deltas (sf_frames.go)
 	hds        hdsState                    // herdr side (hds_state.go)
@@ -367,6 +368,7 @@ func (a *App) update(fn func()) {
 	case a.win != nil:
 		a.win.Update(func() {
 			fn()
+			a.looks.updates.Add(1)
 			a.ux22AwakeSync()
 			if a.sw.win != nil {
 				a.sw.win.Invalidate() // the Settings window reads the same state
@@ -374,9 +376,10 @@ func (a *App) update(fn func()) {
 			a.gwInvalidate() // so do the secondary windows (gw_state.go)
 		})
 	case a.post != nil:
-		a.post(func() { fn(); a.ux22AwakeSync() })
+		a.post(func() { fn(); a.looks.updates.Add(1); a.ux22AwakeSync() })
 	default:
 		fn()
+		a.looks.updates.Add(1)
 		a.ux22AwakeSync()
 	}
 }
@@ -409,12 +412,14 @@ func (a *App) updateMainOnly(fn func()) {
 	case a.win != nil:
 		a.win.Update(func() {
 			fn()
+			a.looks.updates.Add(1)
 			a.ux22AwakeSync()
 		})
 	case a.post != nil:
-		a.post(func() { fn(); a.ux22AwakeSync() })
+		a.post(func() { fn(); a.looks.updates.Add(1); a.ux22AwakeSync() })
 	default:
 		fn()
+		a.looks.updates.Add(1)
 		a.ux22AwakeSync()
 	}
 }
