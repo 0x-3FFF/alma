@@ -453,7 +453,7 @@ func (a *App) qwNtQueueMail(accountID, accountName, from, subject string) {
 			if !notify {
 				return
 			}
-			title, msg, cta := qwNtMailCopy(i18n.Language(), b.name, b.mails)
+			title, msg, cta := qwNtMailCopy(i18n.Catalog(), b.name, b.mails)
 			a.qwNtNotify(qwNtNotification{
 				Title: title, Message: msg, CTA: cta,
 				OnClick: func() { a.openSettingsTab("channels", "email") },
@@ -481,6 +481,8 @@ func qwNtSenderName(from string) string {
 func qwNtMailCopy(locale, accountName string, mails [][2]string) (title, message, cta string) {
 	lang := "en"
 	switch l := strings.ToLower(locale); {
+	case i18n.Traditional(l):
+		lang = "zh-TW"
 	case strings.HasPrefix(l, "zh"):
 		lang = "zh"
 	case strings.HasPrefix(l, "ja"):
@@ -488,9 +490,9 @@ func qwNtMailCopy(locale, accountName string, mails [][2]string) (title, message
 	case strings.HasPrefix(l, "ko"):
 		lang = "ko"
 	}
-	cta = map[string]string{"zh": "在设置中查看", "ja": "設定で表示", "ko": "설정에서 보기", "en": "View in Settings"}[lang]
+	cta = map[string]string{"zh": "在设置中查看", "zh-TW": "在設定中檢視", "ja": "設定で表示", "ko": "설정에서 보기", "en": "View in Settings"}[lang]
 	if len(mails) == 1 {
-		noSubject := map[string]string{"zh": "(无主题)", "ja": "(件名なし)", "ko": "(제목 없음)", "en": "(no subject)"}[lang]
+		noSubject := map[string]string{"zh": "(无主题)", "zh-TW": "（無主旨）", "ja": "(件名なし)", "ko": "(제목 없음)", "en": "(no subject)"}[lang]
 		subj := mails[0][1]
 		if subj == "" {
 			subj = noSubject
@@ -507,6 +509,11 @@ func qwNtMailCopy(locale, accountName string, mails [][2]string) (title, message
 		message = fmt.Sprintf("%d 封新邮件", n)
 		if latest != "" {
 			message += "，最新来自 " + latest
+		}
+	case "zh-TW":
+		message = fmt.Sprintf("%d 封新郵件", n)
+		if latest != "" {
+			message += "，最新來自 " + latest
 		}
 	case "ja":
 		message = fmt.Sprintf("新着メール %d 件", n)
