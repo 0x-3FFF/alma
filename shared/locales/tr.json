@@ -1512,7 +1512,7 @@
         "exporting": "Dışa aktarılıyor...",
         "exportFailed": "Dışa aktarılamadı",
         "archivePage": "{{start}}–{{end}} / {{total}}",
-        "tokensUsed": "LLM token: {{input}} in / {{output}} out",
+        "tokensUsed": "LLM belirteç: {{input}} girdi / {{output}} çıktı",
         "previewCycle": "Bir sonraki döngü önizle",
         "previewing": "Önizleniyor...",
         "previewArchive": "{{count}} Bellek arşivlenecek",
@@ -4038,7 +4038,7 @@
         "magpie": "Yerel ağ geçidi aracılığıyla Magpie'deki tüm model — abonelikler, API anahtarları ve yönlendirme grupları, herhangi bir API biçiminde",
         "openai": "OpenAI'nin GPT modelleri",
         "anthropic": "Anthropic'in Claude modelleri",
-        "gemini": "Google Gemini AI modelleri",
+        "gemini": "Google Gemini modelleri",
         "deepseek": "Akıl yürütme yeteneğine sahip DeepSeek AI modelleri",
         "moonshot": "Uzun içerik desteği olan Moonshot AI (Kimi) modelleri",
         "zaiCodingPlan": "Z.AI (Zhipu) GLM modeli abonelik planı - GLM-4.7 tarafından desteklenir",
@@ -5474,14 +5474,14 @@
   },
   "toolGroupSummary": {
     "count": "{{count}} araç çağrısı",
-    "compose": "{{eylem}} {{nesne}}",
+    "compose": "{{verb}} {{object}}",
     "running": "{{text}} üzerinde çalışılıyor",
     "fallback": "Çalışmaya devam et",
     "waiting": "Onay bekleniyor: {{object}}",
     "waitingPlan": "Planı çalıştırmak için bekleniyor",
     "waitingAnswer": "Yanıtınız bekleniyor",
     "categoryCount": "{{count}} türde işlem",
-    "multiStage": "{{eylem1}} ve {{eylem2}}: {{konu}}",
+    "multiStage": "{{verb1}} ve {{verb2}}: {{topic}}",
     "action": {
       "read": "Oku",
       "write": "Yaz",
@@ -7846,10 +7846,10 @@
       "sendFailed": "Gönderilemedi: {{error}}",
       "deleteFailed": "Silinemedi: {{error}}",
       "issueFailed": "Issue oluşturulamadı: {{error}}",
-      "syncFailed": "Issue'lar senkronize edilemedi: {{error}}",
+      "syncFailed": "Sorunlar senkronize edilemedi: {{error}}",
       "gatherFailed": "Ajanlardan senkronize edilemedi: {{error}}",
       "itemFailed": "Projeye eklenemedi: {{error}}",
-      "projectSyncFailed": "Project ile senkronize edilemedi: {{error}}"
+      "projectSyncFailed": "Proje ile senkronize edilemedi: {{error}}"
     },
     "files": {
       "add": "Dosyalar ekle",
