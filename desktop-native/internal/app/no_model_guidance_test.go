@@ -29,8 +29,8 @@ func noModelApp(models []api.Model, provNone bool) *App {
 	return a
 }
 
-// No providers: the home screen keeps the one-step setup card and the
-// disabled composer says why and offers a way to Settings.
+// No providers: the home screen keeps the one-step setup card, and says it
+// only there.
 func TestNoModelGuidanceNoProviders(t *testing.T) {
 	a := noModelApp(nil, true)
 	a.current = ""
@@ -42,8 +42,8 @@ func TestNoModelGuidanceNoProviders(t *testing.T) {
 	if !tt.HasText("More providers") {
 		t.Fatalf("setup card actions missing: %v", tt.Texts())
 	}
-	if !tt.HasText("Open Settings") {
-		t.Fatalf("disabled composer hint missing: %v", tt.Texts())
+	if tt.HasText("Open Settings") {
+		t.Fatalf("home says it twice: %v", tt.Texts())
 	}
 }
 
@@ -84,7 +84,7 @@ func TestNoModelGuidanceUsableModel(t *testing.T) {
 	}
 }
 
-// A thread (including a project thread) shows the same guidance above its
+// A thread (including a project thread) says it in the line above its
 // composer when no model is usable.
 func TestNoModelGuidanceThreadView(t *testing.T) {
 	for _, tc := range []struct {
@@ -92,8 +92,8 @@ func TestNoModelGuidanceThreadView(t *testing.T) {
 		provNone bool
 		want     string
 	}{
-		{"no providers", true, "More providers"},
-		{"providers but no models", false, "Enable at least one model in Settings to start chatting."},
+		{"no providers", true, "Open Settings"},
+		{"providers but no models", false, "No models are enabled"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			a := noModelApp(nil, tc.provNone)
@@ -110,7 +110,6 @@ func TestNoModelGuidanceThreadView(t *testing.T) {
 // The disabled composer's action opens Settings on the providers tab.
 func TestDisabledComposerHintOpensSettings(t *testing.T) {
 	a := noModelApp(nil, true)
-	a.current = ""
 	tt := ui.NewTester(a.View, 1280, 820)
 	tt.Frame()
 	if !tt.HasText("Open Settings") {

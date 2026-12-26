@@ -6,11 +6,11 @@ import (
 	"github.com/yetone/alma/desktop-native/internal/theme"
 )
 
-// cvNoModelCTA is the guidance shown wherever a model is required and none
-// is usable: the home screen (Main.tsx's hasNoProviders block) and a
-// thread's composer column. Providers are refetched whenever the model list
-// changes (a provider was added or removed), the stand-in for useProviders'
-// SWR revalidation, and when a provider change was seen on the socket.
+// cvNoModelCTA is the home screen's guidance when no model is usable
+// (Main.tsx's hasNoProviders block); a thread's composer has a line for it
+// (cmpNoModelHint). Providers are refetched whenever the model list changes
+// (a provider was added or removed), the stand-in for useProviders' SWR
+// revalidation, and when a provider change was seen on the socket.
 func (a *App) cvNoModelCTA(c *ui.Context, p *theme.Palette) {
 	if a.client == nil || a.routed != "" {
 		return // a secondary split pane gets the composer hint only
@@ -51,8 +51,7 @@ func (a *App) cvNoModel() bool {
 	return a.modelsLoaded || (a.cv.provKnown && a.cv.provNone)
 }
 
-// cvNoModelGuide renders the same guidance in every view that needs a
-// model: the one-step setup card when there are no providers, or a card
+// cvNoModelGuide is the one-step setup card when there are no providers, or a card
 // pointing at Settings → Providers when providers exist but no model is
 // enabled.
 func (a *App) cvNoModelGuide(c *ui.Context, p *theme.Palette) {

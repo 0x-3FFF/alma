@@ -86,7 +86,6 @@ func (a *App) main(c *ui.Context, p *theme.Palette) {
 				if !a.lgSquadBar(c, p, leadAlmaRef(ts.id), 0) { // lg_battle.go
 					a.leadStrip(c, p, leadAlmaRef(ts.id), 0) // lead_ui.go
 				}
-				a.cvNoModelCTA(c, p) // chatview_home.go: no usable model guidance
 				a.composer(c, p, false)
 			})
 		})
