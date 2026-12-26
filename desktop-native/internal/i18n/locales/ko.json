@@ -249,6 +249,8 @@
         "configDescription": "AI provider 접근 정보를 설정하세요. 모든 데이터는 이 컴퓨터에 안전하게 저장돼요."
     },
     "chat": {
+        "noModel": "사용할 수 있는 모델이 없어요",
+        "openSettings": "설정 열기",
         "goalStrip": {
             "goalActive": "Goal 진행 중",
             "goalPaused": "Goal 일시 중지됨",
@@ -380,6 +382,7 @@
             "cancelQuote": "인용 제거",
             "notePlaceholder": "이 부분에 답장…"
         },
+        "responseInterrupted": "응답이 중단됐어요. 위 내용이 완전하지 않을 수 있어요. 계속하려면 메시지를 보내세요.",
         "workedFor": "{{duration}} 동안 작업함",
         "backgroundAgentsRunning_one": "백그라운드에서 에이전트 {{count}}개가 아직 실행 중 · 끝나면 자동으로 계속해요",
         "backgroundAgentsRunning_other": "백그라운드에서 에이전트 {{count}}개가 아직 실행 중 · 끝나면 자동으로 계속해요",
@@ -1214,6 +1217,7 @@
             "herdrNewWorkspaces": "선택한 쪽이 실행 중이 아니면 다른 쪽을 사용해요"
         },
         "language": "언어",
+        "languageSystem": "시스템",
         "theme": "테마",
         "save": "저장",
         "cancel": "취소",
@@ -4292,7 +4296,10 @@
             "connect": "연결",
             "moreProviders": "Provider 더 보기",
             "failed": "연결하지 못했어요: {{error}}",
-            "noModels": "이 provider에서 모델을 찾지 못했어요."
+            "noModels": "이 provider에서 모델을 찾지 못했어요.",
+            "noEnabledTitle": "활성화된 모델이 없어요",
+            "noEnabledBody": "채팅을 시작하려면 설정에서 모델을 하나 이상 활성화하세요.",
+            "enableModels": "설정에서 모델 활성화"
         },
         "heroTitle": "무엇부터 시작할까요?",
         "heroSubtitle": "아이디어든, 떠오르다 만 생각이든, 붙여넣은 글이든 — 나머지는 Alma가 이어 갈게요.",
@@ -5837,6 +5844,9 @@
         "tabTools": "툴",
         "moreTabs": "탭 더 보기",
         "preparingWorkspace": "워크스페이스 준비 중…",
+        "noWorkspaceTitle": "아직 워크스페이스가 없어요",
+        "noWorkspaceDetail": "이 채팅은 폴더에 연결되어 있지 않아요. 폴더를 선택하면 파일을 둘러보고, 변경 사항을 확인하고, 터미널을 쓸 수 있어요.",
+        "noWorkspaceAction": "폴더 선택…",
         "selectFileToPreview": "미리 볼 파일을 선택하세요",
         "writing": "쓰는 중...",
         "noFilesYet": "아직 파일이 없어요. AI가 여기에 파일을 만들어요.",

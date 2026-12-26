@@ -23,16 +23,16 @@ word for the same thing.
 - Chinese, Japanese and Korean have no plural. Korean still says both
   `_one` and `_other`, with the same words, because a caller asks for
   `_one` by name.
-- The change that adds an English string writes its Korean in the same
-  commit.
+- A change that adds an English string adds the languages its author can
+  write well. The rest stay English until someone translates them.
 
 ## What checks them
 
 - `cd desktop-native && go test ./internal/i18n`: the copies are in sync,
-  and Korean has every English key with its placeholders.
+  and Korean keeps the placeholders of the English.
 - `cd android-native && ./gradlew :app:testDebugUnitTest --tests '*L10n*'`:
-  Korean has every string Chinese has, with its slots, and Android's copy
-  of iOS's file is the same.
+  Korean keeps the slots of each string, and Android's copy of iOS's file
+  is the same.
 
 ## Korean (ko)
 

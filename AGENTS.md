@@ -21,8 +21,7 @@ not only Claude Code. The rule agents break most:
 
 Before you add or change a string the user sees, read
 [docs/translating.md](docs/translating.md): where the strings of each app
-live, what checks them, and the Korean glossary. The change that adds an
-English string writes its Korean in the same commit.
+live, what checks them, and the Korean glossary.
 
 ## Credit who reported it
 
