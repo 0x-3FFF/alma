@@ -34,8 +34,11 @@ type TurnHooks struct {
 
 type inflightPrompt struct {
 	sessionID      string
+	ctx            context.Context
 	cancel         func(sessionID string)
 	settled        bool
+	settledCh      chan struct{} // closed as settled is set
+	cancelled      bool
 	steerCancelled bool
 	// replied is closed at the agent's reply; nil when the turn waits for
 	// the agent.
@@ -116,6 +119,35 @@ func (g *TurnGuard) HasInflight() bool {
 	return g.inflight != nil && !g.inflight.settled
 }
 
+// cancelledInflight cannot be reused by a new turn while its old prompt drains.
+func (g *TurnGuard) cancelledInflight() bool {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	in := g.inflight
+	return in != nil && !in.settled && (in.cancelled || (in.ctx != nil && in.ctx.Err() != nil))
+}
+
+// waitCancelled gives a stopped prompt up to d to end, so that the agent, with
+// all it knows, can take the next turn. Most end within moments of
+// session/cancel. It returns at once when no stopped prompt is in flight.
+func (g *TurnGuard) waitCancelled(d time.Duration) {
+	if !g.cancelledInflight() {
+		return
+	}
+	g.mu.Lock()
+	in := g.inflight
+	g.mu.Unlock()
+	if in == nil {
+		return
+	}
+	timer := time.NewTimer(d)
+	defer timer.Stop()
+	select {
+	case <-in.settledCh:
+	case <-timer.C:
+	}
+}
+
 // LiveContextUsed returns usage_update.used only when it belongs to the
 // active in-flight prompt's session (never a child session or a settled turn).
 func (g *TurnGuard) LiveContextUsed(sessionID string, update map[string]any) (int, bool) {
@@ -168,6 +200,7 @@ func (g *TurnGuard) Cancel() bool {
 		g.mu.Unlock()
 		return false
 	}
+	in.cancelled = true
 	g.mu.Unlock()
 	if in.sessionID != "" && in.cancel != nil {
 		if hooks.Log != nil {
@@ -191,6 +224,7 @@ func (g *TurnGuard) Cancel() bool {
 	}
 	return true
 }
+
 // SoftCancel sends session/cancel once for the prompt in flight without
 // firing OnCancel or arming OnCancelIgnored. Used when a mid-turn steering
 // message arrives so cooperative ACP agents interrupt their long run and fold
@@ -218,7 +252,7 @@ func (g *TurnGuard) SoftCancel() bool {
 // after it settled cancels nothing. prompt should itself return once the
 // agent ends the turn, whatever ctx does.
 func (g *TurnGuard) Prompt(ctx context.Context, sessionID string, cancel func(sessionID string), prompt func() (any, error)) (any, error) {
-	entry := &inflightPrompt{sessionID: sessionID, cancel: cancel}
+	entry := &inflightPrompt{sessionID: sessionID, ctx: ctx, cancel: cancel, settledCh: make(chan struct{})}
 	g.mu.Lock()
 	hooks := g.hooks
 	g.mu.Unlock()
@@ -261,6 +295,7 @@ func (g *TurnGuard) Prompt(ctx context.Context, sessionID string, cancel func(se
 	}
 	g.mu.Lock()
 	entry.settled = true
+	close(entry.settledCh)
 	if g.inflight == entry {
 		g.inflight = nil
 	}
