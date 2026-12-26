@@ -896,6 +896,7 @@ import {
     keepGeneratingAcrossShutdown,
     shouldResumeAfterRestart,
     resumeSubagentsVisibly,
+    recoveryHolds,
     startRecoveryTurn,
 } from './startupRecovery';
 import { captureInteractiveTurnSettings, inheritTurnSettings, type InheritableTurnSettings } from './turnSettingsInheritance';
@@ -37506,6 +37507,7 @@ ${memoryList}`;
     private async resumeInterruptedTask(thread: { id: string; title: string; model?: string }): Promise<void> {
         // Set while the subagent phase shows the thread as working and no turn has taken it over.
         const state = { working: false };
+        let outcome: Awaited<ReturnType<typeof startRecoveryTurn>> | undefined;
         this.activeStartupRecoveries.add(thread.id);
         try {
             // First, transparently resume any subagents that were mid-run when the
@@ -37560,7 +37562,7 @@ ${memoryList}`;
                     ? `[System: The app was restarted mid-task. ${resumedSubagents.length} interrupted subagent(s) were automatically resumed from their saved transcripts and have finished — their results are now filled into the corresponding Task tool call(s) above. Continue the overall task using those results, and only redo the minimum still required.]`
                     : `[System: The app was restarted while you were in the middle of a task. Your previous generation was interrupted.\n${taskContext}\nPlease review what you were doing and continue where you left off. Check the results of any interrupted tool calls — they may have partially completed. If the task is no longer relevant, just acknowledge the interruption.]`;
 
-            const outcome = await startRecoveryTurn(thread, recoveryMessage, {
+            outcome = await startRecoveryTurn(thread, recoveryMessage, {
                 isBusy: id => this.threadBusy(id, 'recovery'),
                 resolveModel: (id, preferred) => this.resolveAutomatedTurnModel(id, 'StartupRecovery', preferred),
                 startTurn: (id, model, message) =>
@@ -37580,7 +37582,7 @@ ${memoryList}`;
             this.activeStartupRecoveries.delete(thread.id);
             this.pendingStartupRecoveries.delete(thread.id);
             const busyNow = this.threadBusy(thread.id, 'recovery settle');
-            if (!busyNow) {
+            if (!recoveryHolds(outcome, busyNow)) {
                 this.personalAgent?.onRecoveryAborted?.(thread.id);
             } else {
                 this.personalAgent?.onRecoverySettled?.(thread.id);
