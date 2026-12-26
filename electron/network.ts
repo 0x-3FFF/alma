@@ -1888,6 +1888,13 @@ function createResponsesSSEFixer() {
                     emittedTextItemIds.add(entry.id);
                 } else if (isNonEmptyString(data.item_id)) {
                     emittedTextItemIds.add(data.item_id);
+                    // Copilot gives every event another id: the text still belongs to
+                    // the open message, whose done events must not repeat it.
+                    const open = resolveOpenItem(data.output_index, 'message');
+                    if (open) {
+                        open.textDeltaParts.add(rawCIdx ?? 0);
+                        if (rawCIdx === undefined) open.sawUnindexedDelta = true;
+                    }
                 }
             }
             return { modified, prepend };
@@ -1959,6 +1966,10 @@ function createResponsesSSEFixer() {
         }
 
         if ((type === 'response.completed' || type === 'response.incomplete') && isPlainRecord(data.response) && Array.isArray(data.response.output)) {
+            // Text went out under an id the final output does not have: ids are not
+            // stable here (Copilot), and nothing says which item was shown.
+            const finalIds = new Set(data.response.output.map(it => (isPlainRecord(it) ? it.id : undefined)));
+            if ([...emittedTextItemIds].some(id => !finalIds.has(id))) return { modified, prepend };
             for (let outIdx = 0; outIdx < data.response.output.length; outIdx++) {
                 const item = data.response.output[outIdx];
                 if (!isPlainRecord(item) || item.type !== 'message' || !Array.isArray(item.content)) continue;

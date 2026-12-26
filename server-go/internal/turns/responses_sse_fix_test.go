@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/yetone/alma/server-go/ai"
+	"github.com/yetone/alma/server-go/ai/copilot"
 	"github.com/yetone/alma/server-go/ai/openai"
 	"github.com/yetone/alma/server-go/ai/provider"
 )
@@ -38,7 +39,16 @@ func (c *chunkedReader) Read(p []byte) (int, error) {
 
 func responsesModelWithSSE(body io.Reader, contentType string) provider.LanguageModel {
 	key := "test-key"
-	base := func(r *http.Request) (*http.Response, error) {
+	return openai.New(openai.Settings{
+		APIKey:  &key,
+		BaseURL: "https://api.example.test/v1",
+		Fetch:   withSSE(sseAnswer(body, contentType), nil, nil),
+	}).Responses("deepseek-v4.1-flash-1214")
+}
+
+// sseAnswer answers every request with body.
+func sseAnswer(body io.Reader, contentType string) func(*http.Request) (*http.Response, error) {
+	return func(r *http.Request) (*http.Response, error) {
 		h := http.Header{}
 		h.Set("Content-Type", contentType)
 		return &http.Response{
@@ -48,11 +58,6 @@ func responsesModelWithSSE(body io.Reader, contentType string) provider.Language
 			Request:    r,
 		}, nil
 	}
-	return openai.New(openai.Settings{
-		APIKey:  &key,
-		BaseURL: "https://api.example.test/v1",
-		Fetch:   withSSE(base, nil, nil),
-	}).Responses("deepseek-v4.1-flash-1214")
 }
 
 func TestResponsesSSEMissingItemIDAndCreatedAt(t *testing.T) {
@@ -222,13 +227,8 @@ func TestResponsesSSEClosedExplicitIDDoesNotHijackOpenParallelTool(t *testing.T)
 }
 
 func TestResponsesSSEFallbacksAndNoDuplicateOnSpecCompliant(t *testing.T) {
-	run := func(t *testing.T, events []string) string {
+	read := func(t *testing.T, m provider.LanguageModel) string {
 		t.Helper()
-		var sse strings.Builder
-		for _, ev := range events {
-			sse.WriteString("data: " + ev + "\n\n")
-		}
-		m := responsesModelWithSSE(strings.NewReader(sse.String()), "text/event-stream")
 		res := ai.StreamText(context.Background(), ai.StreamTextOptions{Model: m, PromptOptions: ai.PromptOptions{Prompt: strPtr("hi")}})
 		var text strings.Builder
 		for p := range res.FullStream() {
@@ -240,6 +240,17 @@ func TestResponsesSSEFallbacksAndNoDuplicateOnSpecCompliant(t *testing.T) {
 			}
 		}
 		return text.String()
+	}
+	stream := func(events []string) io.Reader {
+		var sse strings.Builder
+		for _, ev := range events {
+			sse.WriteString("data: " + ev + "\n\n")
+		}
+		return strings.NewReader(sse.String())
+	}
+	run := func(t *testing.T, events []string) string {
+		t.Helper()
+		return read(t, responsesModelWithSSE(stream(events), "text/event-stream"))
 	}
 
 	const usage = `{"input_tokens":5,"output_tokens":5}`
@@ -361,6 +372,25 @@ func TestResponsesSSEFallbacksAndNoDuplicateOnSpecCompliant(t *testing.T) {
 		})
 		if got != "spec ok" {
 			t.Fatalf("got %q, want %q", got, "spec ok")
+		}
+	})
+
+	t.Run("another id on every event", func(t *testing.T) {
+		// GitHub Copilot does this, and a reader of its own takes it.
+		events := stream([]string{
+			`{"type":"response.output_item.added","output_index":0,"item":{"type":"message","id":"A"}}`,
+			`{"type":"response.output_text.delta","item_id":"B","output_index":0,"content_index":0,"delta":"once "}`,
+			`{"type":"response.output_text.delta","item_id":"C","output_index":0,"content_index":0,"delta":"only"}`,
+			`{"type":"response.output_text.done","item_id":"D","output_index":0,"content_index":0,"text":"once only"}`,
+			`{"type":"response.output_item.done","output_index":0,"item":{"type":"message","id":"E","content":[{"type":"output_text","text":"once only"}]}}`,
+			`{"type":"response.completed","response":{"incomplete_details":null,"output":[{"type":"message","id":"F","role":"assistant","content":[{"type":"output_text","text":"once only"}]}],"usage":` + usage + `}}`,
+		})
+		got := read(t, copilot.New(copilot.Settings{
+			BaseURL: "https://api.example.test",
+			Fetch:   withSSE(sseAnswer(events, "text/event-stream"), nil, nil),
+		}).Responses("gpt-5"))
+		if got != "once only" {
+			t.Fatalf("got %q, want %q", got, "once only")
 		}
 	})
 }

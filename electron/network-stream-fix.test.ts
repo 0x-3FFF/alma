@@ -471,6 +471,29 @@ describe('createOpenAIStreamFixTransform', () => {
                 },
             ])
         ).toBe('spec ok');
+
+        // 8. Copilot puts another id on every event: the text still comes once
+        expect(
+            await runResponsesText([
+                { type: 'response.output_item.added', output_index: 0, item: { type: 'message', id: 'A' } },
+                { type: 'response.output_text.delta', item_id: 'B', output_index: 0, content_index: 0, delta: 'once ' },
+                { type: 'response.output_text.delta', item_id: 'C', output_index: 0, content_index: 0, delta: 'only' },
+                { type: 'response.output_text.done', item_id: 'D', output_index: 0, content_index: 0, text: 'once only' },
+                {
+                    type: 'response.output_item.done',
+                    output_index: 0,
+                    item: { type: 'message', id: 'E', content: [{ type: 'output_text', text: 'once only' }] },
+                },
+                {
+                    type: 'response.completed',
+                    response: {
+                        incomplete_details: null,
+                        output: [{ type: 'message', id: 'F', role: 'assistant', content: [{ type: 'output_text', text: 'once only' }] }],
+                        usage,
+                    },
+                },
+            ])
+        ).toBe('once only');
     });
 
     it('stateless fixSSELine populates missing created_at on response.created with an id while leaving empty stubs untouched', () => {

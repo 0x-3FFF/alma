@@ -458,6 +458,14 @@ func (r *responsesSSEFixer) fix(o *jsjson.Object) (bool, []*jsjson.Object) {
 				r.markEmittedText(entry.id)
 			} else if itemID := o.GetString("item_id"); itemID != "" {
 				r.markEmittedText(itemID)
+				// Copilot gives every event another id: the text still belongs
+				// to the open message, whose done events must not repeat it.
+				if open := r.resolveOpenItem(ov, "message"); open != nil {
+					open.textDeltaParts[cIdx] = true
+					if !hasCIdx {
+						open.sawUnindexedDelta = true
+					}
+				}
 			}
 		}
 		return modified, nil
@@ -555,6 +563,19 @@ func (r *responsesSSEFixer) fix(o *jsjson.Object) (bool, []*jsjson.Object) {
 		output, ok := ov.([]any)
 		if !ok {
 			return modified, nil
+		}
+		// Text went out under an id the final output does not have: ids are not
+		// stable here (Copilot), and nothing says which item was shown.
+		final := map[string]bool{}
+		for _, raw := range output {
+			if it, ok := raw.(*jsjson.Object); ok && it != nil {
+				final[it.GetString("id")] = true
+			}
+		}
+		for id := range r.emittedTextItems {
+			if !final[id] {
+				return modified, nil
+			}
 		}
 		var prepend []*jsjson.Object
 		for outIdx, rawItem := range output {
