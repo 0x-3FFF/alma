@@ -1,4 +1,4 @@
-# 648: ACP stop/resume could lose a prepared turn after reconnect
+# 654: ACP stop/resume could lose a prepared turn after reconnect
 
 2026-12-26 · Reported by later0day on GitHub.
 
