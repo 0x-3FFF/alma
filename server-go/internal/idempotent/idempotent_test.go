@@ -326,3 +326,63 @@ func TestRecorderStopsBufferingPastLimit(t *testing.T) {
 		t.Fatalf("overflow response kept %d bytes in cache", len(e.body))
 	}
 }
+
+// deadWriter is a caller whose link died: every write to it fails.
+type deadWriter struct{ h http.Header }
+
+func (d deadWriter) Header() http.Header       { return d.h }
+func (d deadWriter) WriteHeader(int)           {}
+func (d deadWriter) Write([]byte) (int, error) { return 0, io.ErrClosedPipe }
+
+// The link drops before the answer is out: the retry gets that answer, and
+// the prompt isn't sent to the agent twice.
+func TestAnswerIsKeptWhenTheCallerIsGone(t *testing.T) {
+	c := New()
+	runs := 0
+	next := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		runs++
+		for _, part := range []string{`{"ok"`, `:true}`} {
+			if _, err := io.WriteString(w, part); err != nil {
+				return
+			}
+		}
+	})
+	c.Serve(deadWriter{http.Header{}}, keyed("POST", "/p", "k"), next)
+	rec := httptest.NewRecorder()
+	c.Serve(rec, keyed("POST", "/p", "k"), next)
+	if runs != 1 || rec.Body.String() != `{"ok":true}` || rec.Header().Get(ReplayHeader) != "1" {
+		t.Fatalf("runs = %d, retry = %q %v", runs, rec.Body.String(), rec.Header())
+	}
+}
+
+// Many short requests don't push out one that is still running.
+func TestRunningEntryOutlivesTheCap(t *testing.T) {
+	c := New()
+	c.Max = 4
+	started, release := make(chan struct{}), make(chan struct{})
+	runs := 0
+	slow := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		runs++
+		close(started)
+		<-release
+		_, _ = io.WriteString(w, "done")
+	})
+	first := make(chan struct{})
+	go func() {
+		defer close(first)
+		c.Serve(httptest.NewRecorder(), keyed("POST", "/p", "slow"), slow)
+	}()
+	<-started
+	for i := 0; i < 3*c.Max; i++ {
+		c.Serve(httptest.NewRecorder(), keyed("POST", "/key", strings.Repeat("k", i+1)), http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			_, _ = io.WriteString(w, "ok")
+		}))
+	}
+	close(release)
+	<-first
+	rec := httptest.NewRecorder()
+	c.Serve(rec, keyed("POST", "/p", "slow"), slow)
+	if runs != 1 || rec.Body.String() != "done" {
+		t.Fatalf("runs = %d, retry = %q", runs, rec.Body.String())
+	}
+}

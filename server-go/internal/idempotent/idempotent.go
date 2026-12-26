@@ -224,18 +224,17 @@ func (c *Cache) sweepLocked() {
 	if len(c.m) <= c.Max {
 		return
 	}
-	// Over the cap: drop the oldest entries (preferring finished ones via
-	// completion time, falling back to start time for still-running ones).
+	// Over the cap: drop the oldest finished ones. One still running stays:
+	// without its entry, its retry would run it a second time.
 	for len(c.m) > c.Max {
 		var oldK string
 		var old time.Time
 		for k, e := range c.m {
-			at := e.at
-			if at.IsZero() {
-				at = e.started
+			if e.at.IsZero() {
+				continue
 			}
-			if oldK == "" || at.Before(old) {
-				oldK, old = k, at
+			if oldK == "" || e.at.Before(old) {
+				oldK, old = k, e.at
 			}
 		}
 		if oldK == "" {
@@ -280,9 +279,10 @@ func (r *recorder) Write(p []byte) (int, error) {
 		r.WriteHeader(http.StatusOK)
 	}
 	n, err := r.w.Write(p)
-	if err != nil {
-		// The caller is gone: never cache a half-written answer.
-		r.overflow = true
+	if err != nil && !r.streaming && !r.overflow {
+		// The caller is gone. The run goes on and its whole answer is kept:
+		// the retry that follows a dropped link must not run it again.
+		n, err = len(p), nil
 	}
 	if r.overflow || r.streaming {
 		return n, err
