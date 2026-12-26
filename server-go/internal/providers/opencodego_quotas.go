@@ -26,7 +26,8 @@ var openCodeGoMeters = []struct{ field, name string }{
 
 // OpenCodeGoQuotaCards reads every switched-on opencode-go provider's usage.
 // ok is false when one of them gave no answer, so the caller keeps the
-// numbers it had.
+// numbers it had. A key the vendor refuses and an address without the
+// endpoint stay that way, so they are passed over.
 func (s *Service) OpenCodeGoQuotaCards(ctx context.Context, _ bool) (cards []any, ok bool) {
 	db, err := s.db()
 	if err != nil {
@@ -45,17 +46,21 @@ func (s *Service) OpenCodeGoQuotaCards(ctx context.Context, _ bool) (cards []any
 		if key == "" {
 			continue
 		}
-		card, good := s.openCodeGoQuota(ctx, row, key)
-		if !good {
+		card, status := s.openCodeGoQuota(ctx, row, key)
+		switch {
+		case card != nil:
+			cards = append(cards, card)
+		case status == 401 || status == 403 || status == 404:
+		default:
 			ok = false
-			continue
 		}
-		cards = append(cards, card)
 	}
 	return cards, ok
 }
 
-func (s *Service) openCodeGoQuota(ctx context.Context, row *jsonx.Object, key string) (*jsonx.Object, bool) {
+// openCodeGoQuota is nil without numbers; status is the vendor's, 0 when it
+// was not reached.
+func (s *Service) openCodeGoQuota(ctx context.Context, row *jsonx.Object, key string) (card *jsonx.Object, status int) {
 	hdr := []header{
 		{"Authorization", "Bearer " + key},
 		{"User-Agent", OpenCodeGoUserAgent},
@@ -74,17 +79,17 @@ func (s *Service) openCodeGoQuota(ctx context.Context, row *jsonx.Object, key st
 	defer cancel()
 	f := &netFetcher{DB: s.DB, Cancelable: true, ResolveSystemProxy: s.ResolveSystemProxy}
 	res, err := f.Do(ctx, http.MethodGet, OpenCodeGoBase(str(row, "baseURL"))+"/usage", hdr, nil)
-	if err != nil || !res.ok() {
-		return nil, false
+	if err != nil {
+		return nil, 0
 	}
 	data, ok := res.json()
-	if !ok {
-		return nil, false
+	if !res.ok() || !ok {
+		return nil, res.Status
 	}
 	root, _ := jsonx.AsObject(data)
 	usage, _ := jsonx.AsObject(root.Val("usage"))
 	if usage == nil {
-		return nil, false
+		return nil, res.Status
 	}
 	windows := make([]any, 0, len(openCodeGoMeters))
 	for _, m := range openCodeGoMeters {
@@ -103,17 +108,17 @@ func (s *Service) openCodeGoQuota(ctx context.Context, row *jsonx.Object, key st
 		windows = append(windows, win)
 	}
 	if len(windows) == 0 {
-		return nil, false
+		return nil, res.Status
 	}
 	name := str(row, "name")
 	if name == "" {
 		name = "OpenCode Go"
 	}
-	card := jsonx.NewObject()
+	card = jsonx.NewObject()
 	card.Set("provider", "opencode-go")
 	card.Set("name", name)
 	card.Set("windows", windows)
-	return card, true
+	return card, res.Status
 }
 
 func number(v any) (float64, bool) {

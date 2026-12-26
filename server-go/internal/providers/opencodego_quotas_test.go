@@ -38,8 +38,28 @@ func TestOpenCodeGoQuotaCards(t *testing.T) {
 	}
 
 	// A failed usage read keeps what was known.
-	r.up.handle = func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(401) }
+	r.up.handle = func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(500) }
 	if cards, ok = r.svc.OpenCodeGoQuotaCards(t.Context(), false); ok || len(cards) != 0 {
 		t.Fatalf("failed read: ok %v, %d cards", ok, len(cards))
+	}
+
+	// A refused key and an address without the endpoint do not hide the plan
+	// that answers.
+	for _, status := range []int{401, 403, 404} {
+		r.up.handle = func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(status) }
+		if cards, ok = r.svc.OpenCodeGoQuotaCards(t.Context(), false); !ok || len(cards) != 0 {
+			t.Fatalf("%d: ok %v, %d cards", status, ok, len(cards))
+		}
+	}
+	r.insert(t, map[string]any{"id": "ocg2", "name": "Old plan", "type": "opencode-go", "apiKey": "sk-ocg-2", "baseURL": r.url})
+	r.up.handle = func(w http.ResponseWriter, req *http.Request) {
+		if req.Header.Get("Authorization") != "Bearer sk-ocg-1" {
+			w.WriteHeader(401)
+			return
+		}
+		io.WriteString(w, openCodeGoUsageAnswer)
+	}
+	if cards, ok = r.svc.OpenCodeGoQuotaCards(t.Context(), false); !ok || len(cards) != 1 {
+		t.Fatalf("one refused key: ok %v, %d cards", ok, len(cards))
 	}
 }

@@ -5,8 +5,9 @@ import (
 	"time"
 )
 
-// openCodeGoEvery: the vendor's usage endpoint is cheap to ask.
-const openCodeGoEvery = time.Minute
+// openCodeGoEvery: nothing here tells when the plan was used, so the vendor
+// is asked on the clock.
+const openCodeGoEvery = 5 * time.Minute
 
 // OpenCodeGo reads the plan usage of the opencode-go providers set up here
 // (5-hour, weekly and monthly meters). cards is
