@@ -19285,7 +19285,7 @@ Write it in the same language as the user's message (or the agent's reply if the
             if (stats.total > 0) {
                 const configuredEmbeddingModel = settingsData.memory?.embeddingModel;
                 // Extract model ID, or use empty string if not configured (default model)
-                const configuredModelId = configuredEmbeddingModel ? extractModelId(configuredEmbeddingModel) : '';
+                const configuredModelId = configuredEmbeddingModel ? extractModelId(configuredEmbeddingModel) : 'text-embedding-3-small'; // what embeds when none is named
                 const storedModelId = memoryService.getStoredEmbeddingModel();
 
                 // Need rebuild if: stored model exists AND it differs from configured model
@@ -21949,7 +21949,7 @@ Write it in the same language as the user's message (or the agent's reply if the
             if (stats.total > 0) {
                 const newEmbeddingModel = settingsData.memory?.embeddingModel;
                 // Extract model ID, or use empty string if not configured (default model)
-                const newModelId = newEmbeddingModel ? extractModelId(newEmbeddingModel) : '';
+                const newModelId = newEmbeddingModel ? extractModelId(newEmbeddingModel) : 'text-embedding-3-small'; // what embeds when none is named
                 const storedModelId = memoryService.getStoredEmbeddingModel();
 
                 // Need rebuild if: stored model exists AND it differs from new model

@@ -92,6 +92,9 @@ func needsEmbeddingRebuild(ctx context.Context, q querier, settings any) (bool, 
 	if !ok {
 		return false, errDefer
 	}
+	if modelID == "" {
+		modelID = defaultEmbeddingModel
+	}
 	stored := vectorModel(ctx, q)
 	return stored != "" && stored != modelID, nil
 }

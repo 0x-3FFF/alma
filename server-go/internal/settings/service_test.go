@@ -287,7 +287,10 @@ func TestFirstModelSwitchNeedsRebuild(t *testing.T) {
 		needs(t, r, "GET", "", false) // back to the model they are from
 	})
 	t.Run("from the default", func(t *testing.T) {
-		needs(t, setup(t, `{}`, true), "PUT", small, true)
+		r := setup(t, `{}`, true)
+		needs(t, r, "PUT", small, true)
+		needs(t, r, "PUT", `{"memory":{"embeddingModel":""}}`, false)
+		needs(t, r, "GET", "", false) // the default again, named or not
 	})
 	t.Run("naming the default", func(t *testing.T) {
 		needs(t, setup(t, `{}`, true), "PUT", `{"memory":{"embeddingModel":"openai:text-embedding-3-small"}}`, false)
