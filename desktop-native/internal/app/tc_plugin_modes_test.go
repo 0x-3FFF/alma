@@ -235,6 +235,16 @@ func TestBuiltinAndCustomThemePolarityGuard(t *testing.T) {
 		return a
 	}
 
+	t.Run("its_style_is_not_worn_either", func(t *testing.T) {
+		a := newApp("dark", "darkTheme", "win98")
+		if got := a.retroName(true); got != "" {
+			t.Fatalf("dark mode wears the %s chrome over the built-in dark colours", got)
+		}
+		if got := newApp("light", "lightTheme", "win98").retroName(false); got != "win98" {
+			t.Fatalf("win98 in its own slot: chrome %q", got)
+		}
+	})
+
 	t.Run("light_builtin_in_dark_slot_falls_back", func(t *testing.T) {
 		a := newApp("dark", "darkTheme", "ayu_light")
 		if p, n := a.tcModeTheme(a.tcConfig(), true); p != "" || n != "" {
