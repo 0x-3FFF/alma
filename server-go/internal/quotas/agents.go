@@ -311,22 +311,45 @@ func ClaudeAccounts(home func() string, extraDirs func() []string, signedIn func
 		}
 		return extraDirs()
 	}
+	// extraUsed is whether another account was used since t.
+	extraUsed := func(t time.Time) bool {
+		for _, dir := range extra() {
+			if dir != "" && modTime(filepath.Join(dir, ".claude.json")).After(t) {
+				return true
+			}
+		}
+		return false
+	}
+	// The default login's last numbers and when they were read. A source is
+	// read once at a time, so they need no lock.
+	var kept *Account
+	var keptAt time.Time
+	readDefault := func(ctx context.Context, refresh bool) (Account, bool, bool) {
+		// Only another account was used: its folder is no reason to ask the
+		// vendor about this one.
+		if !refresh && kept != nil && !modTime(path()).After(keptAt) && extraUsed(keptAt) {
+			return dated(*kept, keptAt, claudeFresh), true, true
+		}
+		at := time.Now()
+		a, has, ok := readDefaultClaude(ctx, path(), signedIn, live, refresh)
+		switch {
+		case has:
+			kept, keptAt = &a, at
+		case ok: // signed out
+			kept = nil
+		case kept != nil: // no answer: the numbers from before, dated
+			return dated(*kept, keptAt, 0), true, true
+		}
+		return a, has, ok
+	}
 	return Source{
 		Name: "claude", Every: claudeEvery,
 		Due: func(last time.Time) bool {
-			if modTime(path()).After(last) {
-				return true
-			}
-			for _, dir := range extra() {
-				if dir != "" && modTime(filepath.Join(dir, ".claude.json")).After(last) {
-					return true
-				}
-			}
-			return false
+			return modTime(path()).After(last) || extraUsed(last)
 		},
 		Read: func(ctx context.Context, refresh bool) ([]Account, bool) {
 			var out []Account
-			def, hasDef, ok := readDefaultClaude(ctx, path(), signedIn, live, refresh)
+			def, hasDef, ok := readDefault(ctx, refresh)
 			if hasDef {
 				out = append(out, def)
 			}
@@ -352,6 +375,14 @@ func ClaudeAccounts(home func() string, extraDirs func() []string, signedIn func
 			return nil, ok
 		},
 	}
+}
+
+// dated is a with the time its numbers are from, once they are older than old.
+func dated(a Account, at time.Time, old time.Duration) Account {
+	if a.AsOf == "" && time.Since(at) >= old {
+		a.AsOf = at.UTC().Format(time.RFC3339)
+	}
+	return a
 }
 
 func readDefaultClaude(ctx context.Context, confPath string, signedIn func() bool, live func(ctx context.Context) *jsonx.Object, refresh bool) (Account, bool, bool) {
