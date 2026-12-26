@@ -76,7 +76,9 @@ func desktopDataDirFor(goos string, getenv func(string) string, userHome func() 
 // Resolve the parent by handle: the database itself may not exist yet.
 func databasePath(path string) string {
 	if runtime.GOOS == "windows" && filepath.IsAbs(path) {
-		if dir, err := realpath.Native(filepath.Dir(path)); err == nil {
+		// Not onto a network share: SQLite takes no file://server/share/ URI,
+		// and a mapped drive (Z:\) opens as it is.
+		if dir, err := realpath.Native(filepath.Dir(path)); err == nil && !strings.HasPrefix(dir, `\\`) {
 			return filepath.Join(dir, filepath.Base(path))
 		}
 	}
