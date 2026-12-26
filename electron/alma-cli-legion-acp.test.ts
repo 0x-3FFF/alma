@@ -14,7 +14,7 @@ const echo = { callsign: 'echo', agent: 'alma', model: 'custom:kimi/k3', stats: 
 const writes: unknown[] = [];
 const server = createServer(async (req, res) => {
     res.setHeader('Content-Type', 'application/json');
-    if (req.url === '/api/models') return res.end(JSON.stringify(models));
+    if (req.url === '/api/models') return res.end(JSON.stringify({ data: models }));
     if (req.url === '/api/legion/roster') return res.end(JSON.stringify({ units: [echo] }));
     let raw = '';
     for await (const chunk of req) raw += chunk;

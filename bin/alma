@@ -7779,7 +7779,13 @@ Without --squad: the squad of the project this folder is in.`;
         const AG = { alma: 'Alma', claude: 'Claude Code', codex: 'Codex', pi: 'pi', omp: 'omp', agy: 'agy', opencode: 'OpenCode' };
         const ROLE = { cmd: 'commander', eng: 'engineer', rev: 'reviewer', sco: 'scout' };
         let models;
-        const enabledModels = async () => (models ??= await api('GET', '/api/models'));
+        const enabledModels = async () => {
+            if (!models) {
+                const r = await api('GET', '/api/models');
+                models = Array.isArray(r) ? r : (r?.data ?? []);
+            }
+            return models;
+        };
         const acpModels = async () => (await enabledModels()).filter(m => m.providerType === 'acp');
         if (sub === 'agents') {
             for (const [id, name] of Object.entries(AG)) console.log(`${id}  ${name}`);
