@@ -12,7 +12,7 @@ word for the same thing.
 | --- | --- | --- |
 | Desktop and browser Web UI | `shared/locales/<lang>.json`, copied into `desktop-native/internal/i18n/locales` by `desktop-native/scripts/sync-locales.sh` | Dates, notices and launch dialogs that branch on `i18n.Language()` in `desktop-native/internal/app` |
 | iOS | `ios-native/Alma/Resources/<lang>.lproj`, `ios-native/AlmaWidgets/<lang>.lproj` | Small word tables in Swift (`Chat/HoldToTalk.swift`, `App/AlmaIntents.swift`, `App/NotifyPrefs.swift`) |
-| Android | `assets/l10n/ko.strings` (a copy of iOS's `Localizable.strings`), `assets/l10n/ko.android.strings` (what only Android says), `res/values-ko` | Word tables in Kotlin (`LeadL`, `SwarmL`, `LegionL`, `ShortcutWords`, `HoldToTalk.Words`, `ReplyStep`) |
+| Android | `assets/l10n/ko.strings` (a copy of iOS's `Localizable.strings`), `assets/l10n/ko.android.strings` (what only Android says), `res/values-ko`; `zh-Hans.*` and `values-zh`, `zh-Hant.*` and `values-b+zh+Hant` in the same way | Word tables in Kotlin (`LeadL`, `SwarmL`, `LegionL`, `ShortcutWords`, `HoldToTalk.Words`, `ReplyStep`); their Traditional Chinese is in `assets/l10n/zh-Hant.inline.strings`, keyed by the Simplified |
 | Backend | None | `server-go` and its TypeScript twin in `electron/`: push notices, picker labels, tool step summaries, launch dialogs |
 
 - English is the source. A desktop key missing from a language falls back
@@ -32,7 +32,8 @@ word for the same thing.
   and Korean keeps the placeholders of the English.
 - `cd android-native && ./gradlew :app:testDebugUnitTest --tests '*L10n*'`:
   Korean keeps the slots of each string, and Android's copy of iOS's file
-  is the same.
+  is the same. Traditional Chinese has no string Simplified lacks; one it
+  doesn't have yet reads in Simplified on Android, in English on iOS.
 
 ## Korean (ko)
 
