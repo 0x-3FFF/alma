@@ -177,6 +177,8 @@ type Runtime struct {
 	Recaps *Recaps
 	// Replies are the replies finished turns suggest (replies.go).
 	Replies *Replies
+	// ompPredicts is whether omp was last seen writing its own (replies_omp.go).
+	ompPredicts atomic.Bool
 	// Ongoing reads the chats' goals and loops (keep-going.ts); agyCrons
 	// is what agy's task panels last said (ongoing.go).
 	Ongoing  *herdrtranscript.OngoingScan
