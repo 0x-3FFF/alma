@@ -1214,6 +1214,7 @@
       "herdrNewWorkspaces": "Bu biri çalışmıyorsa diğeri kullanılır"
     },
     "language": "Dil",
+    "languageSystem": "Sistem",
     "theme": "Tema",
     "save": "Kaydet",
     "cancel": "Vazgeç",
@@ -2058,13 +2059,9 @@
       "showEditDiffPreview": "Düzenleme Fark Önizlemesini Göster",
       "showEditDiffPreviewDesc": "Edit/Write araç çağrılarını tam sözdizimi renklendirmeli farklar olarak işler. Gecikmeyi azaltmak için düşük donanımlı sistemlerde kapatın — yerine hafif bir özet gösterilir.",
       "toolCardDefaultExpand": "Araç Kartı Varsayılan Açılımı",
-      "toolCardDefaultExpandDesc": "Üretim sırasında araç kartlarının varsayılan olarak nasıl açılacağını denetler. Never seçeneği SubAgent kartlarını da kapalı tutar.",
       "toolCardExpandAuto": "Otomatik",
-      "toolCardExpandAutoDesc": "Edit/Write/Bash açık",
       "toolCardExpandAlways": "Her zaman",
-      "toolCardExpandAlwaysDesc": "Tüm araçlar açık",
       "toolCardExpandNever": "Asla",
-      "toolCardExpandNeverDesc": "Tüm araçlar kapalı",
       "haptics": "İzlek Yüzeyi Dokunsal Geri Bildirimi",
       "hapticsDesc": "Konuşma zaman çizelgesi rayında üzerinden geçtiğiniz her işaretçi için bir tık hissedin (yalnızca Force Touch izlek yüzeyleri).",
       "hapticsEnabled": "Dokunsal geri bildirimi etkinleştir",
@@ -7203,7 +7200,6 @@
       }
     },
     "migrate": {
-      "prompt": "{{count}} sohbet eski herdr'de",
       "why": "Herdr Core her terminali pencereye uyarlıyor ve her sohbet konuşmasıyla yeniden açılır. Taşınan sohbetler herdr TUI'dan çıkar: terminalde bunlara bağlanmak için hc çalıştırın.",
       "start": "Herdr Core'a taşı",
       "again": "Kalanı taşı",
@@ -8392,11 +8388,6 @@
       "create": "Oda oluştur"
     }
   },
-  "toolGroupSummary.multiStage": "{{verb1}} ve {{verb2}}: {{topic}}",
-  "herrd": {
-    "remoteScreen": {}
-  },
-  "toolGroupSummary.compose": "{{verb}} {{object}}",
   "serverProblem": {
     "download": "İndir",
     "missing": "Bir antivirüs programı onu kaldırdı olabilir. Alma’yı kapatın ve en yeni sürümü üzerine kurun.",

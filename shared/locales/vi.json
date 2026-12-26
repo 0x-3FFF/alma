@@ -1213,6 +1213,7 @@
             "herdrNewWorkspaces": "Khi cái kia không chạy, cái còn lại sẽ được dùng"
         },
         "language": "Ngôn ngữ",
+        "languageSystem": "Hệ thống",
         "theme": "Chủ đề",
         "save": "Lưu",
         "cancel": "Huỷ",
@@ -2043,13 +2044,9 @@
             "showEditDiffPreview": "Hiện xem trước diff khi sửa",
             "showEditDiffPreviewDesc": "Hiển thị lệnh gọi công cụ Edit/Write dưới dạng diff đầy đủ có tô màu cú pháp. Tắt trên phần cứng yếu để giảm giật — sẽ hiển thị bản tóm tắt gọn thay thế.",
             "toolCardDefaultExpand": "Mở rộng thẻ công cụ mặc định",
-            "toolCardDefaultExpandDesc": "Điều khiển cách thẻ công cụ mở rộng mặc định trong lúc tạo. Tùy chọn Không bao giờ cũng gộp thẻ tác nhân con.",
             "toolCardExpandAuto": "Tự động",
-            "toolCardExpandAutoDesc": "Mở rộng Edit/Write/Bash",
             "toolCardExpandAlways": "Luôn luôn",
-            "toolCardExpandAlwaysDesc": "Mở rộng tất cả công cụ",
             "toolCardExpandNever": "Không bao giờ",
-            "toolCardExpandNeverDesc": "Thu gọn tất cả công cụ",
             "haptics": "Phản hồi xúc giác bàn di",
             "hapticsDesc": "Cảm nhận một nhịp rung mỗi khi lướt qua dấu mốc trên thanh dòng thời gian trò chuyện (chỉ bàn di Force Touch).",
             "hapticsEnabled": "Bật phản hồi xúc giác",
@@ -7165,7 +7162,6 @@
             }
         },
         "migrate": {
-            "prompt": "{{count}} cuộc trò chuyện đang dùng herdr cũ",
             "why": "Herdr Core căn mỗi terminal vừa cửa sổ, và mỗi cuộc trò chuyện mở lại cùng nội dung. Các cuộc trò chuyện đã chuyển rời khỏi herdr TUI: trong terminal, chạy hc để gắn vào chúng.",
             "start": "Chuyển sang Herdr Core",
             "again": "Chuyển phần còn lại",

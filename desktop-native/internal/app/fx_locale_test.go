@@ -2,6 +2,7 @@ package app
 
 import (
 	"encoding/json"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -248,7 +249,7 @@ func TestUILanguageSystemOption(t *testing.T) {
 		t.Errorf("row value after ja = %q", got)
 	}
 	// Existing stored languages keep their value; "auto"/"system" show System.
-	for stored, want := range map[string]string{"en": "en", "zh-TW": "zh-TW", "auto": uiLanguageSystem, "system": uiLanguageSystem, "": uiLanguageSystem} {
+	for stored, want := range map[string]string{"en": "en", "zh-TW": "zh-TW", "zh-CN": "zh", "zh-Hant-HK": "zh-TW", "auto": uiLanguageSystem, "system": uiLanguageSystem, "": uiLanguageSystem} {
 		a.sw.local = map[string]any{"general": map[string]any{"language": stored}}
 		if got := a.uiLanguageValue(); got != want {
 			t.Errorf("stored %q: row value %q, want %q", stored, got, want)
@@ -258,6 +259,30 @@ func TestUILanguageSystemOption(t *testing.T) {
 	fxApplyLanguage(json.RawMessage(`{"language":"en"}`))
 	if i18n.Language() != "en" {
 		t.Errorf("stored en after System: %s", i18n.Language())
+	}
+}
+
+// Every locale file can be picked in Settings → General, and picking it
+// reads that file.
+func TestEveryLocaleIsOffered(t *testing.T) {
+	files, err := os.ReadDir("../i18n/locales")
+	if err != nil {
+		t.Fatal(err)
+	}
+	offered := map[string]bool{}
+	for _, o := range uiLanguages {
+		offered[o.value] = true
+		if got := i18n.CatalogOf(o.value); got != o.value {
+			t.Errorf("%s (%s) reads %s.json", o.value, o.label, got)
+		}
+	}
+	for _, f := range files {
+		if l := strings.TrimSuffix(f.Name(), ".json"); !offered[l] {
+			t.Errorf("%s has a locale file and is not in the Language row", l)
+		}
+	}
+	if len(files) != len(uiLanguages) {
+		t.Errorf("%d locale files, %d languages", len(files), len(uiLanguages))
 	}
 }
 
