@@ -39,7 +39,10 @@ var artHdStates = map[*App]*artState{} // under artStatesMu
 // no thread routed.
 // A side chat drawn in that dock has its own thread routed meanwhile (sideHd,
 // ux34DockTab).
-func (a *App) artHdMode() bool { return a.sideHd != "" || a.current == "" && a.hdsOn() }
+// A dock App (ux34_side_home.go) has no other page.
+func (a *App) artHdMode() bool {
+	return a.rc.dock || a.sideHd != "" || a.current == "" && a.hdsOn()
+}
 
 // artIsHd is whether a dock owner is a herdr pane.
 func artIsHd(owner string) bool { return strings.HasPrefix(owner, "hd:") }
@@ -49,6 +52,9 @@ func artHdOwnerOf(sel *hdcSel) string { return "hd:" + sel.HostID + ":" + sel.Pa
 // artOwner is what the dock on screen belongs to: the thread, or on the
 // herdr page the selected pane ("" with none, or a pane without a folder).
 func (a *App) artOwner() string {
+	if a.rc.dock {
+		return a.rc.parent.artOwner()
+	}
 	if a.sideHd != "" {
 		return a.sideHd
 	}
@@ -123,7 +129,7 @@ func (a *App) apClientFor(u string) *api.Client {
 		return c
 	}
 	artStatesMu.Lock()
-	s := artHdStates[a]
+	s := artHdStates[a.artHost()]
 	artStatesMu.Unlock()
 	if s != nil {
 		for _, c := range s.hdClients {

@@ -212,6 +212,9 @@ func (a *App) artS() *artState {
 
 // artSFor returns either the herdr or Alma dock state, creating it on first use.
 func (a *App) artSFor(hd bool) *artState {
+	if hd && a.rc.dock {
+		return a.rc.parent.artSFor(true) // ux34_side_home.go
+	}
 	artStatesMu.Lock()
 	defer artStatesMu.Unlock()
 	if hd {
@@ -412,6 +415,7 @@ func artSaveTab(wsID, tab string) {
 // artOpen opens the dock on tab ("" keeps the current one), as
 // ArtifactWorkspaceContext's setActiveTab + setIsOpen(true).
 func (a *App) artOpen(tab string) {
+	a = a.artHost()
 	s := a.artS()
 	if tab != "" {
 		a.artSetTab(tab)
@@ -422,6 +426,7 @@ func (a *App) artOpen(tab string) {
 
 // artSetTab is setActiveTab: it also remembers the tab per workspace.
 func (a *App) artSetTab(tab string) {
+	a = a.artHost()
 	s := a.artS()
 	if s.hd {
 		a.artHdSetTab(s, tab) // hd_dock_keep.go
@@ -434,6 +439,7 @@ func (a *App) artSetTab(tab string) {
 
 // artSetOpen is setIsOpen.
 func (a *App) artSetOpen(open bool) {
+	a = a.artHost()
 	s := a.artS()
 	if s.hd {
 		if o := a.artHdAhead(); o != "" {
@@ -529,6 +535,7 @@ func artTargetWorkspace(t *api.Thread) string {
 // artBind is initWorkspace for thread id: it resolves the thread's
 // workspace, loads its path and starts watching it.
 func (a *App) artBind(id string) {
+	a = a.artHost()
 	if artIsHd(id) {
 		a.artHdBind(id) // hd_art.go
 		return
