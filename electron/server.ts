@@ -394,7 +394,7 @@ import { extractTrailingAcpNotices, setAcpPendingNotices } from './acp-system-pr
 import type { LanguageModelV3 } from '@ai-sdk/provider';
 import { acpSummaryLanguageModelV3 } from './acp-summary-model';
 import { handoffGoTurn } from './go-turn-handoff';
-import { resolveAcpLaunch, buildAcpEnv, getAcpInstallHint, acpInitTimeoutMs, purgeAcpNpxCache, codexAcpAuthMethodId, isAgyCommand, isDshCommand, isPiCommand, acpAgentKeyEnv, acpAuthMethodFor, withAcpUserEnv } from './acp-launch';
+import { resolveAcpLaunch, buildAcpEnv, getAcpInstallHint, acpInitTimeoutMs, purgeAcpNpxCache, codexAcpAuthMethodId, isAgyCommand, acpAgentModelId, acpAgentKeyEnv, acpAuthMethodFor, withAcpUserEnv } from './acp-launch';
 import { AcpAgentSpawnError, acpErrorMessage, acpStartupFailureText, acpStreamError, watchAcpAgentExit } from './acp-startup-error';
 import { claudeCodeExecutableOverrides } from './acp-claude-executable';
 import { disposeAcpProvider } from './acp-dispose';
@@ -14568,23 +14568,9 @@ Write it in the same language as the user's message (or the agent's reply if the
                     }
                 }
 
-                // Normalize model ID - handle cases where display name was used instead of actual ID
-                // e.g., "Default (recommended)" -> "default", "Opus" -> "opus"
-                // agy-acp is exempt: its model option *values* are display names ("Gemini 3 Pro"),
-                // and that exact string is what session/set_config_option expects back.
                 const isAgyAcp = provider.acpCommand === 'agy-acp';
-                // The CLI's own `agy acp` too: its ids are what it listed, and the first word
-                // of one is another model or none (Discord: 思维怪怪). Same for `dsh` whose
-                // option values are opaque JSON tuples `["provider","model"]` (X: @CNSA0422),
-                // and `pi-acp`, whose provider ids are case-sensitive.
-                const keepsModelId =
-                    isAgyCommand(provider.acpCommand) || isDshCommand(provider.acpCommand) || isPiCommand(provider.acpCommand) || modelId.startsWith('[');
-                let normalizedModelId = modelId;
-                if (!keepsModelId && (modelId.includes('(') || /^[A-Z]/.test(modelId))) {
-                    // Extract the first word and lowercase it
-                    normalizedModelId = modelId.split(/[\s(]/)[0].toLowerCase();
-                    console.log(`[ACP] Normalized model ID: "${modelId}" -> "${normalizedModelId}"`);
-                }
+                const normalizedModelId = acpAgentModelId(provider.acpCommand, modelId);
+                if (normalizedModelId !== modelId) console.log(`[ACP] Normalized model ID: "${modelId}" -> "${normalizedModelId}"`);
 
                 const acpModel = acpProvider.languageModel();
                 const rawModel = acpModel as unknown as AcpLanguageModelLike;
