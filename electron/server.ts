@@ -613,6 +613,7 @@ import { goToolAnalysisOn, useGoToolAnalysis } from './go-tool-analysis';
 import { goTitleOn, scheduleTitleInGo, useGoTitle } from './go-title';
 import { generateSlugInGo, useGoSlug } from './go-slug';
 import { createSnapshotInGo, useGoSnapshot } from './go-snapshot';
+import { folderAnswers, silentFolderText } from './folder-answers';
 import { goBridgeFetch, useGoCallFrame } from './go-call-frame';
 import { NotifyingMap, logPluginGate, pluginsInTurn } from './go-turn-entry';
 import { compareGoHead, type GoPrepareHead, type GoPreparePiece } from './go-prepare';
@@ -28843,6 +28844,24 @@ ${memoryList}`;
             }
         }
 
+        // Ends the turn before it starts, with the reason: the thread is already
+        // marked generating and would stay "thinking" for good.
+        const endWithoutFolder = (text: string) => {
+            if (this.activeGenerations.get(threadId) === abortController) this.activeGenerations.delete(threadId);
+            databaseService.updateThread(threadId, { isGenerating: false });
+            this.broadcastThreadSync('thread_generating', { id: threadId, isGenerating: false });
+            this.broadcastThreadSync('generation_error', { threadId, source: opts?.source, model, error: text });
+        };
+
+        // The chat's folder may be one macOS holds back until somebody answers its
+        // question on the Mac: every read there would wait for good, and with four
+        // of them so would every other chat's (postmortem 691, #585).
+        if (workspacePath && !workspaceHostId && !(await folderAnswers(workspacePath, 12_000))) {
+            console.error(`[Workspace] ${workspacePath} does not answer; ending the turn of thread ${threadId}`);
+            endWithoutFolder(silentFolderText(workspacePath));
+            throw new Error(silentFolderText(workspacePath));
+        }
+
         // If the thread still has no workspace, assign a temporary one. This must
         // happen regardless of message count: a tool-running turn without a real
         // workspace would otherwise fall back to the app's own directory (DEFAULT).
@@ -28881,6 +28900,11 @@ ${memoryList}`;
                         () => databaseService.createSessionWorkspace(hint, slugOverride),
                         () => databaseService.createTemporaryWorkspace()
                     );
+                    if (!(await folderAnswers(provisioned.path, 5000))) {
+                        const silent = provisioned;
+                        provisioned = databaseService.createTemporaryWorkspace();
+                        databaseService.deleteWorkspace(silent.id);
+                    }
                 }
                 console.log(`[Workspace] Provisioned session workspace: id=${provisioned.id}, path=${provisioned.path}`);
                 const updateResult = databaseService.updateThread(threadId, { workspaceId: provisioned.id });
@@ -28897,19 +28921,10 @@ ${memoryList}`;
                 console.log(`[Workspace] Session workspace ready for thread ${threadId}: ${workspacePath}`);
             } catch (error) {
                 // No folder could be made for the chat (Windows Defender's Controlled
-                // Folder Access refusing Documents, a full or read-only disk). The
-                // thread is already marked generating: end the turn with the reason
-                // instead of leaving it "thinking" for good (Discord: bang).
+                // Folder Access refusing Documents, a full or read-only disk): end the
+                // turn with the reason (Discord: bang).
                 console.error(`[Workspace] Could not create a workspace for thread ${threadId}:`, error);
-                if (this.activeGenerations.get(threadId) === abortController) this.activeGenerations.delete(threadId);
-                databaseService.updateThread(threadId, { isGenerating: false });
-                this.broadcastThreadSync('thread_generating', { id: threadId, isGenerating: false });
-                this.broadcastThreadSync('generation_error', {
-                    threadId,
-                    source: opts?.source,
-                    model,
-                    error: workspaceFailureText(error),
-                });
+                endWithoutFolder(workspaceFailureText(error));
                 throw error;
             }
         }
