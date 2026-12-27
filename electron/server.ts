@@ -29654,7 +29654,7 @@ ${memoryList}`;
             promptSection(sections, 'skills', () => turnSkillsGoBody(turnSkillsRequest));
             if (!toolsInGoFrame) promptSection(sections, 'guide', () => turnGuideGoBody(guideRequest()));
             promptSection(sections, 'channel', () => turnChannelGoBody(opts?.source));
-            promptSection(sections, 'project', () => projectContextGoBody(threadId));
+            promptSection(sections, 'project', () => projectContextGoBody(threadId, provider?.type === 'acp'));
             promptSection(sections, 'refs', () => turnRefsGoBody(threadId, turn.messages));
             // G7a: Go composes the head from these answers (and turn_tools' guide).
             if (Object.keys(sections).length > 0) {
@@ -29806,7 +29806,7 @@ ${memoryList}`;
         // collaborators (delegation preference), defaults and boundary — every
         // thread of the project carries it. Empty for cardless projects.
         try {
-            const projectContext = await buildProjectContext(threadId, goPrompt?.project);
+            const projectContext = await buildProjectContext(threadId, goPrompt?.project, provider?.type === 'acp');
             if (projectContext) systemPrompt = `${systemPrompt}\n\n${projectContext}`;
         } catch (cardErr) {
             console.warn('[ProjectCard] context render failed:', cardErr instanceof Error ? cardErr.message : cardErr);
