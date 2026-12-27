@@ -8096,7 +8096,8 @@
       "last": "Son operasyon",
       "mvp": "MVP {{name}}",
       "retreat": "Geri çekil",
-      "paused": "Duraklatıldı"
+      "paused": "Duraklatıldı",
+      "stopped": "Durduruldu"
     },
     "role": {
       "cmd": "Komutan",
@@ -8252,6 +8253,9 @@
       "ignore": "Bırak"
     },
     "pause": "Tümünü duraklat",
+    "pauseTip": "Herkes o anki adımını bitirir, sonra bekler.",
+    "stop": "Tümünü durdur",
+    "stopTip": "Herkesin o anki işini hemen bitirir. Siz devam ettirene kadar kimse çalışmaz.",
     "resume": "Devam et",
     "ask": {
       "title": "sorar",
@@ -8277,6 +8281,7 @@
       "reinforce": "{{name}} destekleniyor",
       "withdraw": "çekildi",
       "paused": "Takım duraklatıldı",
+      "stopped": "Takım durduruldu",
       "resumed": "Takım devam etti",
       "failed": "Değerlendirme: {{n}} / {{of}} hedef başarısız",
       "debrief": "Değerlendirme"

@@ -8042,7 +8042,8 @@
             "last": "Chiến dịch gần nhất",
             "mvp": "MVP {{name}}",
             "retreat": "Rút lui",
-            "paused": "Đã tạm dừng"
+            "paused": "Đã tạm dừng",
+            "stopped": "Đã dừng"
         },
         "role": {
             "cmd": "Chỉ huy",
@@ -8198,6 +8199,9 @@
             "ignore": "Bỏ qua"
         },
         "pause": "Tạm dừng tất cả",
+        "pauseTip": "Mọi người làm xong bước hiện tại rồi chờ.",
+        "stop": "Dừng tất cả",
+        "stopTip": "Kết thúc ngay việc của mọi người. Không ai làm tiếp cho đến khi bạn bấm Tiếp tục.",
         "resume": "Tiếp tục",
         "ask": {
             "title": "hỏi",
@@ -8220,6 +8224,7 @@
             "reinforce": "tăng cường cho {{name}}",
             "withdraw": "đã rút lui",
             "paused": "Đội ngũ đã tạm dừng",
+            "stopped": "Đội ngũ đã dừng",
             "resumed": "Đội ngũ đã tiếp tục",
             "failed": "Tổng kết: {{n}}/{{of}} mục tiêu thất bại",
             "debrief": "Tổng kết"

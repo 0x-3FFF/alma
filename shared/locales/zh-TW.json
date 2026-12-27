@@ -7985,7 +7985,8 @@
             "last": "上一場戰役",
             "mvp": "MVP {{name}}",
             "retreat": "撤退",
-            "paused": "已暫停"
+            "paused": "已暫停",
+            "stopped": "已停止"
         },
         "role": {
             "cmd": "指揮官",
@@ -8141,6 +8142,9 @@
             "ignore": "不管"
         },
         "pause": "全隊暫停",
+        "pauseTip": "各自做完手上這一步，然後等待。",
+        "stop": "全隊停止",
+        "stopTip": "立刻結束所有人手上的工作，按「繼續」之前誰都不會再動。",
         "resume": "繼續",
         "ask": {
             "title": "請示",
@@ -8163,6 +8167,7 @@
             "reinforce": "增援 {{name}}",
             "withdraw": "已撤下",
             "paused": "全隊已暫停",
+            "stopped": "全隊已停止",
             "resumed": "全隊繼續推進",
             "failed": "結算：{{of}} 項目標裡 {{n}} 項失敗",
             "debrief": "結算"

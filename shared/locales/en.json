@@ -8137,7 +8137,8 @@
             "last": "Last operation",
             "mvp": "MVP {{name}}",
             "retreat": "Retreat",
-            "paused": "Paused"
+            "paused": "Paused",
+            "stopped": "Stopped"
         },
         "role": {
             "cmd": "Commander",
@@ -8293,6 +8294,9 @@
             "ignore": "Leave it"
         },
         "pause": "Pause all",
+        "pauseTip": "Everyone finishes their current step, then waits.",
+        "stop": "Stop all",
+        "stopTip": "Ends everyone's current step. Nobody goes on until you resume.",
         "resume": "Resume",
         "ask": {
             "title": "asks",
@@ -8318,6 +8322,7 @@
             "reinforce": "reinforces {{name}}",
             "withdraw": "withdrawn",
             "paused": "The squad paused",
+            "stopped": "The squad was stopped",
             "resumed": "The squad resumed",
             "failed": "Debrief: {{n}} of {{of}} objectives failed",
             "debrief": "Debrief"
