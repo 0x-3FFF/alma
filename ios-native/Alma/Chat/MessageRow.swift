@@ -2102,15 +2102,11 @@ struct ReasoningRow: View {
             .zIndex(1)
             if expanded {
                 // Flows in at an even pace, as in the activity rail.
-                Reveal(text: Self.joined(parts.map(\.text)), streaming: streaming, fromStart: false) { shown, _, tail in
-                    Text(shown)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                        .modifier(StreamTail(tail: tail))
+                Reveal(text: Self.joined(parts.map(\.text)), streaming: streaming, fromStart: false) { shown, live, tail in
+                    LiveThinking(text: shown, live: live, tail: tail)
                 }
                 .padding(.leading, 12)
                 .overlay(alignment: .leading) { Rectangle().fill(Theme.Surface.separator).frame(width: 2) }
-                .textSelection(.enabled)
             }
         }
     }

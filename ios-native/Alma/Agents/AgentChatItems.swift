@@ -378,7 +378,8 @@ private struct AgentStepsGroup: View {
                 if item.kind == .thinking, latest == nil || thinking {
                     StepThought(
                         text: item.text ?? "",
-                        label: AgentStepsSummary.thoughtLabel(item: item, previousTime: index > 0 ? items[index - 1].time : prevTime, live: thinking)
+                        label: AgentStepsSummary.thoughtLabel(item: item, previousTime: index > 0 ? items[index - 1].time : prevTime, live: thinking),
+                        live: thinking
                     )
                     .environment(\.rowFoldKey, item.id)
                 } else {
@@ -403,6 +404,8 @@ private struct AgentStepsGroup: View {
 private struct StepThought: View {
     let text: String
     let label: String
+    /// The agent is still thinking it.
+    let live: Bool
     @KeptChoice("thought") private var choice
     @Environment(\.activityFolding) private var folding
 
@@ -432,11 +435,7 @@ private struct StepThought: View {
                 // sibling intercepts taps aimed at a compact button directly above it.
                 .zIndex(1)
                 if open {
-                    Text(trimmed)
-                        .font(.footnote)
-                        .italic()
-                        .foregroundStyle(Theme.Text.secondary)
-                        .textSelection(.enabled)
+                    LiveThinking(text: trimmed, live: live, look: .init(font: .footnote, italic: true))
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
@@ -847,11 +846,7 @@ private struct ThinkingView: View {
             .buttonStyle(.plain)
             .zIndex(1)
             if open {
-                Text(text)
-                    .font(.footnote)
-                    .italic()
-                    .foregroundStyle(Theme.Text.secondary)
-                    .textSelection(.enabled)
+                LiveThinking(text: text, look: .init(font: .footnote, italic: true))
                     .padding(.leading, 10)
                     .overlay(alignment: .leading) { Rectangle().fill(Theme.Surface.separator).frame(width: 2) }
                     .contentShape(Rectangle())
