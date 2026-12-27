@@ -29752,7 +29752,8 @@ ${memoryList}`;
         // What grows as the thread goes on (the picked skills, the cards of the
         // objects mentioned) stays out of the system prompt, which is in front
         // of the whole history: once blocks of the dynamic context (turnContext.ts).
-        const onceContext: string[] = [];
+        // The mood's rules come first (mood-once.ts).
+        const onceContext: string[] = [...(basePrompt.once ?? [])];
         // Today's time clues (turn-guide.ts): a once block, before the references.
         let turnClues = '';
         const turnGuide = async (framed?: { result?: { prompt: string; clues?: string }; fallback?: string }) => {
