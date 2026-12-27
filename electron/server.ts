@@ -479,6 +479,7 @@ const isOpenAIImageModelId = (modelId: string): boolean => /^(?:chatgpt-image|gp
 import { parseStoredSettings } from './services/storedSettings';
 import { ThreadAutoArchiver, AUTO_ARCHIVE_CANDIDATES_SQL, autoArchiveDays, revivePatch, type AutoArchiveCandidate } from './thread-auto-archive';
 import { withSessionHeaders } from './custom-session-headers';
+import { withCustomUserAgent } from './services/customUserAgent';
 import { applyLeadStatusCascade, leadArchivePatch, normalizedGtdStatus, wouldCreateLeadCycle, type LeadCascadeStore } from './lead-status-cascade';
 import { botTurnCue, endsOnUser, isBotPerspectiveTurn, projectBotPerspective } from './bot-perspective';
 import { resolveWorktreesDir, setWorktreesDirSettingSource, worktreesDirOverride, worktreesDirSetting } from './worktrees-dir';
@@ -14454,9 +14455,11 @@ Write it in the same language as the user's message (or the agent's reply if the
                 // promises (Discord: 小布haly).
                 const modelEntry = provider.availableModels?.find(m => m.id === modelId);
                 customHeadersObj = withModelHeaders(modelEntry?.customHeaders, customHeadersObj);
-                const modelFetch = withModelExtraBody(modelEntry?.extraBody, openaiNetworkFetch);
                 // The chat's id where Command Code (or a {{sessionId}} header) asks for one (Discord: cgyy).
                 customHeadersObj = withSessionHeaders(customHeadersObj, provider.baseURL, options?.threadId);
+                // A User-Agent the user set goes out as written: the SDK appends
+                // "ai-sdk/…" to it, and some gateways refuse that (Discord: weeme).
+                const modelFetch = withModelExtraBody(modelEntry?.extraBody, withCustomUserAgent(customHeadersObj, openaiNetworkFetch));
                 // Determine API format: use apiFormat if set, fallback to isResponseAPI for backwards compatibility;
                 // a model its gateway passes Responses through for goes on Responses (Magpie's Codex/Grok/Copilot GPT).
                 const format = resolveCustomApiFormat(provider, modelId);
