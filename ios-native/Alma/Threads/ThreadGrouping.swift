@@ -27,14 +27,6 @@ enum ThreadGrouping {
         return current
     }
 
-    /// The project a thread shows under, or nil for the "No project" group.
-    static func project(for thread: ChatThread, in workspaces: [Workspace]) -> Workspace? {
-        guard let wid = thread.workspaceId else { return nil }
-        let map = Dictionary(workspaces.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
-        guard map[wid] != nil else { return nil }
-        return map[rootId(of: wid, in: map)]
-    }
-
     /// Projects in `order` first, in that order; the rest A→Z by name after
     /// them, as the desktop sidebar ranks them.
     static func ordered<T>(_ items: [T], order: [String], id: (T) -> String, name: (T) -> String) -> [T] {

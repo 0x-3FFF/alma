@@ -200,7 +200,16 @@ final class AppModel {
     /// The Mac's boards (docs/board.md), for the Boards page.
     let boards = BoardStore()
     private(set) var threadsLoaded = false
-    private(set) var workspaces: [Workspace] = []
+    private(set) var workspaces: [Workspace] = [] {
+        didSet { rootProjects = ThreadProjects(workspaces) }
+    }
+    @ObservationIgnored private var rootProjects = ThreadProjects([])
+    /// Which project each workspace belongs to (Threads/ChatSearch.swift).
+    /// Read through `workspaces`, so that a view that asks follows them.
+    var threadProjects: ThreadProjects {
+        _ = workspaces
+        return rootProjects
+    }
     /// The GTD layout's labels (GET /api/thread-labels).
     private(set) var threadLabels: [ThreadLabel] = []
     /// This Mac's chats as the phone last saw them (see ThreadCache).
@@ -1678,7 +1687,7 @@ final class AppModel {
     }
 
     func workspace(for thread: ChatThread) -> Workspace? {
-        ThreadGrouping.project(for: thread, in: workspaces)
+        threadProjects.project(for: thread)
     }
 
     // MARK: Threads
