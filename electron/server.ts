@@ -55,7 +55,7 @@ import { normalizeReplyTo, replyOrCitesContextText, withNormalizedReplyTo } from
 import { normalizeVoiceNote, voiceOf, voiceReplyPolicy, withNormalizedVoice, type VoiceNote } from './personal/voiceNote';
 import { prepareVoiceAudio } from './personal/voiceAudio';
 import { isHerdrFollowUpThread } from './personal/herdrFollowUp';
-import { isAgentSideChat } from './agent-side-chat';
+import { askedSideChat, isAgentSideChat } from './agent-side-chat';
 import { isBotLaneThread, notBotLaneSql } from './bot-lane';
 import { stripMarkdownForSpeech } from './tts/sherpa/text-clean';
 import { forgetAllTeamClues, forgetTeamMessageClues, indexTeamMentionClues, teamPostCluesCurrent, type TeamPostForClues } from './references/teamTimeClues';
@@ -17217,6 +17217,7 @@ Write it in the same language as the user's message (or the agent's reply if the
         try {
             const { id: sourceThreadId } = req.params;
             const { targetMessageId, title } = req.body as { targetMessageId: string; title?: string };
+            const side = askedSideChat((req.body as { side?: unknown }).side);
 
             if (!targetMessageId) {
                 return res.status(400).json({ error: 'targetMessageId is required' });
@@ -17274,6 +17275,17 @@ Write it in the same language as the user's message (or the agent's reply if the
                 {
                     metadata: {
                         branchOf: sourceThreadId,
+                        // How many copies the clients leave out: those with parts,
+                        // as the loop below makes them.
+                        ...(side
+                            ? {
+                                  side: {
+                                      parent: sourceThreadId,
+                                      base: sourceThread.messages.slice(0, targetIndex + 1).filter(m => m.message.parts?.length).length,
+                                      run: side.run,
+                                  },
+                              }
+                            : {}),
                         ...(srcGroup ? { threadGroup: srcGroup } : {}),
                         ...(srcBot ? { botChat: { botId: srcBot } } : {}),
                         // A context window set for the chat is this one's too.

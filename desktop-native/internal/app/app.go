@@ -533,7 +533,7 @@ func (a *App) fetchThreads() {
 	if c == nil {
 		return
 	}
-	seq := a.threadsFetchSeq.Add(1)
+	seq, asked := a.threadsFetchSeq.Add(1), time.Now()
 	// The list honors Show External Chats from the first fetch: a kept
 	// "on" left channel chats (Telegram…) out after a start or reload
 	// until the More menu was opened (Discord: doraemon).
@@ -556,6 +556,8 @@ func (a *App) fetchThreads() {
 					live = append(live, t)
 				}
 			}
+			a.ux34Adopt(live, asked)
+			a.ux34ShareOld(c)
 			a.threads = live
 			a.threadsReady = true
 			a.ux25SettleLoaded()  // ux25_autosettle.go
@@ -1058,6 +1060,7 @@ func (a *App) mergeThreadMeta(t api.Thread) {
 		return
 	}
 	a.sbTouch()
+	a.ux34AdoptRow(&t, time.Now())
 	if neverListed(t) {
 		a.threads = slices.DeleteFunc(a.threads, func(x api.Thread) bool { return x.ID == t.ID })
 		return
