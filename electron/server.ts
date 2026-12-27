@@ -878,7 +878,7 @@ import { recordRouteTable, writeRouteTable } from './route-table';
 import { sendToPluginChannel, setChannelBridge } from './plugins/channels';
 import { attachPluginUIHostSocket, cancelPluginUIProgress, PLUGIN_UI_HOST_PATH, PLUGIN_UI_HOST_VERSION } from './plugins/uiHost';
 import { providerRegistry } from './plugins/providerRegistry';
-import { noTeamModelNotice, pickAutomatedTurnModel } from './automated-turn-model';
+import { modelMightStillAnswer, noTeamModelNotice, pickAutomatedTurnModel } from './automated-turn-model';
 import { cancelPrompt as cancelSignInPrompt, completeCallback as completeSignInCallback, listPrompts as listSignInPrompts } from './plugins/remoteSignIn';
 import { copilotService, COPILOT_REQUEST_HEADERS, createCopilotFetch } from './copilot-service';
 import { claudeSubscriptionService } from './claude-subscription-service';
@@ -22690,6 +22690,9 @@ Write it in the same language as the user's message (or the agent's reply if the
                     source,
                     noTools,
                     ephemeralModel,
+                    // Go picked a model for this turn because the chat's own cannot answer:
+                    // the chat keeps its own.
+                    standInModel,
                     ephemeralContext,
                     fromQuickChat,
                     hummingbirdContext,
@@ -22850,6 +22853,7 @@ Write it in the same language as the user's message (or the agent's reply if the
                     noTools,
                     ...(readOnly === true ? { readOnly: true } : {}),
                     ephemeralModel,
+                    standInModel: standInModel === true,
                     userMessageMetadata,
                     ephemeralContext,
                     fromQuickChat,
@@ -25032,7 +25036,7 @@ Write it in the same language as the user's message (or the agent's reply if the
      * Every enabled `providerId:modelId` on this computer, in the order
      * GET /api/models lists them (DB providers, then plugin providers).
      */
-    private async listEnabledModelStrings(): Promise<string[]> {
+    private async listEnabledModelStrings(onPluginsUnread?: () => void): Promise<string[]> {
         const out: string[] = [];
         try {
             for (const provider of databaseService.getAllProviders()) {
@@ -25052,6 +25056,7 @@ Write it in the same language as the user's message (or the agent's reply if the
             }
         } catch (err) {
             console.warn('[Models] listing plugin provider models failed:', err);
+            onPluginsUnread?.();
         }
         return out;
     }
@@ -25069,15 +25074,28 @@ Write it in the same language as the user's message (or the agent's reply if the
         } catch {
             /* ignore */
         }
+        let pluginsUnread = false;
         const pick = await pickAutomatedTurnModel({
             threadModel: preferred || databaseService.getThreadById(threadId)?.model,
             defaultModel,
             recentThreadModels: () => databaseService.getRecentThreadModels(threadId),
-            enabledModels: () => this.listEnabledModelStrings(),
+            enabledModels: () =>
+                this.listEnabledModelStrings(() => {
+                    pluginsUnread = true;
+                }),
             resolveUnprefixed: id => this.resolveUnprefixedModel(id),
             isAllowed: m => checkModelAgainstBoundary(threadId, m) === null,
+            mightStillAnswer: m => {
+                if (m.startsWith('plugin:')) return pluginsUnread;
+                const at = m.indexOf(':');
+                return modelMightStillAnswer(
+                    databaseService.getAllProviders().find(p => p.id === m.slice(0, at)),
+                    m.slice(at + 1)
+                );
+            },
         });
-        if (pick && pick.source !== 'thread') console.log(`[${logTag}] thread ${threadId} has no usable model; using ${pick.model} (${pick.source})`);
+        if (pick?.source === 'thread-unlisted') console.log(`[${logTag}] thread ${threadId}: ${pick.model} is in no model list right now; kept`);
+        else if (pick && pick.source !== 'thread') console.log(`[${logTag}] thread ${threadId} has no usable model; using ${pick.model} (${pick.source})`);
         return pick?.model;
     }
 
@@ -28676,8 +28694,9 @@ ${memoryList}`;
         // The model is persisted in the same write: a switch-back during that window
         // re-reads the thread and must not resurrect the previous model in the picker
         // (the next send would then silently use it). Ephemeral switches (image gen) excepted.
-        databaseService.updateThread(threadId, { isGenerating: true, ...(opts?.ephemeralModel ? {} : { model }) });
-        this.broadcastThreadSync('thread_generating', { id: threadId, isGenerating: true, model, ...(opts?.ephemeralModel ? { ephemeralModel: true } : {}) });
+        const once = opts?.ephemeralModel || opts?.standInModel;
+        databaseService.updateThread(threadId, { isGenerating: true, ...(once ? {} : { model }) });
+        this.broadcastThreadSync('thread_generating', { id: threadId, isGenerating: true, model, ...(once ? { ephemeralModel: true } : {}) });
 
         // Get the thread's workspace for tool execution context
         const thread = databaseService.getThreadById(threadId);
@@ -30530,12 +30549,13 @@ ${memoryList}`;
                 console.log(`[Generation] thread ${threadId}: turn stopped or superseded during prepare; not marking it generating with ${model}`);
                 return;
             }
-            databaseService.updateThread(threadId, { isGenerating: true, ...(opts?.ephemeralModel ? {} : { model }) });
+            const once = opts?.ephemeralModel || opts?.standInModel;
+            databaseService.updateThread(threadId, { isGenerating: true, ...(once ? {} : { model }) });
             this.broadcastThreadSync('thread_generating', {
                 id: threadId,
                 isGenerating: true,
                 model,
-                ...(opts?.ephemeralModel ? { ephemeralModel: true } : {}),
+                ...(once ? { ephemeralModel: true } : {}),
             });
         };
         if (!presendInGo) markGenerating();
