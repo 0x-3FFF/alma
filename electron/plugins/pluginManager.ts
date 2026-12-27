@@ -18,6 +18,7 @@ import {
     PluginManifestSchema,
 } from './types';
 import { pluginHooks } from './hooks';
+import { closePluginChannels } from './channels';
 import { pluginPanelManager } from './panelManager';
 import { statusBarManager } from './statusBarManager';
 import { resolveBunPath } from '../bunPath';
@@ -728,6 +729,7 @@ export default _default;
             // Nothing answers what it had already put on screen.
             statusBarManager.removePluginItems(id);
             pluginPanelManager.removePluginPanels(id);
+            closePluginChannels(id);
             plugin.status = 'error';
             plugin.error = error instanceof Error ? error.message : String(error);
             return false;
@@ -781,6 +783,7 @@ export default _default;
             // bar item kept it there, its command gone.
             statusBarManager.removePluginItems(id);
             pluginPanelManager.removePluginPanels(id);
+            closePluginChannels(id);
 
             // Remove from active plugins
             this.activePlugins.delete(id);

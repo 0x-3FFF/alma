@@ -10,6 +10,7 @@ import { pluginHooks, type HookName, type HookHandler } from './hooks';
 import { themeManager, type PluginTheme, type PluginThemeColors, type PluginThemeInfo } from './themeManager';
 import { type PluginPanel, type PluginPanelOptions, pluginPanelManager } from './panelManager';
 import { statusBarManager, type ToolbarButton, type ToolbarButtonOptions } from './statusBarManager';
+import { registerPluginChannel, type ChannelDefinition, type PluginChannel } from './channels';
 import { createFileStorage } from './fileStorage';
 import { providerRegistry } from './providerRegistry';
 import { isRemoteSignInHost, offerCallback, offerLink } from './remoteSignIn';
@@ -189,6 +190,7 @@ function instrumentLiveness(context: PluginContext, pluginId: string): void {
         };
     };
     wrap(context.tools, 'register', 'tools.register', true);
+    wrap(context.channels, 'register', 'channels.register', true);
     wrap(context.events, 'on', 'events.on', true);
     wrap(context.events, 'once', 'events.once', true);
     const alwaysLiveUI = ['createStatusBarItem', 'createToolbarButton', 'createPanel'];
@@ -1058,6 +1060,11 @@ export interface PluginContext {
         unregister(id: string): void;
     };
 
+    // Chats the plugin carries in from another network
+    readonly channels: {
+        register(definition: ChannelDefinition): PluginChannel;
+    };
+
     // Command registration
     readonly commands: {
         register(
@@ -1370,6 +1377,15 @@ export function createPluginContext(options: PluginContextOptions): PluginContex
                 const fullId = `${plugin.id}.${id}`;
                 registeredTools.delete(fullId);
                 globalPluginToolRegistry.delete(fullId);
+            },
+        },
+
+        channels: {
+            register(definition: ChannelDefinition): PluginChannel {
+                if (!checkPermission('channels:register')) {
+                    throw new Error(`Plugin ${plugin.id} does not have permission to register channels`);
+                }
+                return registerPluginChannel(plugin.id, definition);
             },
         },
 

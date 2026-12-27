@@ -869,6 +869,7 @@ import {
     setPluginRegistryListener,
 } from './plugins/context';
 import { recordRouteTable, writeRouteTable } from './route-table';
+import { sendToPluginChannel, setChannelBridge } from './plugins/channels';
 import { attachPluginUIHostSocket, cancelPluginUIProgress, PLUGIN_UI_HOST_PATH, PLUGIN_UI_HOST_VERSION } from './plugins/uiHost';
 import { providerRegistry } from './plugins/providerRegistry';
 import { noTeamModelNotice, pickAutomatedTurnModel } from './automated-turn-model';
@@ -3632,6 +3633,8 @@ const reportPluginLiveness = (): void => {
     }, 300);
 };
 setPluginRegistryListener(reportPluginLiveness);
+// #382: chats that plugins carry in are the Go server's to answer.
+if (GO_PLUGIN_SET_URL) setChannelBridge(body => goBridgePost(GO_PLUGIN_SET_URL, '/__alma_go/pluginchannel-brain', body));
 // herdr's one-shot socket calls go through the Go server, which writes the
 // request before herdr's first read; herdr's 100ms poll otherwise delayed a
 // third to half of them (electron/herdr/client.ts setHerdrCallRelay).
@@ -4150,7 +4153,7 @@ async function goBridgePost(base: string, path: string, body: unknown): Promise<
         headers: { 'Content-Type': 'application/json', 'X-Alma-Go-Secret': GO_BRIDGE_SECRET },
         body: JSON.stringify(body),
     });
-    if (!res.ok) throw new Error(`Go bridge ${path}: HTTP ${res.status}`);
+    if (!res.ok) throw Object.assign(new Error(`Go bridge ${path}: HTTP ${res.status}`), { status: res.status });
     return res.json();
 }
 
@@ -21440,6 +21443,11 @@ Write it in the same language as the user's message (or the agent's reply if the
             }
         });
         // end go-bridge(weixin brain)
+        // #382: a text the plugin that carries the chat is to send.
+        this.app.post('/__alma_go/pluginchannel-rt', async (req, res) => {
+            if (!authorized(req)) return res.status(403).end();
+            res.json(await sendToPluginChannel(asRecord(req.body)));
+        });
         // go-bridge(threads, B22): the Go server serves GET /api/threads/:id,
         // branch, activate, message rollback and PUT /api/thread-briefs/config.
         // What they need from this process: the active generations, the
