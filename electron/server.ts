@@ -621,6 +621,7 @@ import { compareGoHead, type GoPrepareHead, type GoPreparePiece } from './go-pre
 import { createAutoWorktreeInGo, useGoWorktree } from './go-worktree';
 import { generateImageInGo, useGoImageGen, type GoImageBranch } from './go-image-gen';
 import { autoSkills, gateSkillTool, searchableBuiltins } from './turn-skill-gate';
+import { isClaudeModel, isPlainChat } from './plainChat';
 import { goSkillAnalysisOn, useGoSkillAnalysis } from './go-skill-analysis';
 import { goMemoryRetrievalOn, retrieveMemoriesInGo, useGoMemoryRetrieval, type MemoryRetrievalProgress } from './go-memory-retrieval';
 import { formatMcpMemories, mcpMemorySearch, mcpMemoryServer, threadProjectFolder } from './mcpMemory';
@@ -29095,8 +29096,8 @@ ${memoryList}`;
 
         // Force disable all tools and skills for image generation models (e.g., nano-banana)
         // These models generate images and should not have access to tools or skills
-        const forceNoTools = isImageOnlyModelName(modelId);
-        if (forceNoTools) {
+        const imageOnlyModel = isImageOnlyModelName(modelId);
+        if (imageOnlyModel) {
             console.log(`[Tools] Force-disabling all tools and skills for image generation model: ${modelId}`);
         }
 
@@ -29230,6 +29231,22 @@ ${memoryList}`;
         // enabledMCPServerIds) start active, whole: no analysis picks them
         // (Discord: dcca233 — a cron run could not use MCP).
         const cronMcpTools = threadForAnalysis && isCronThread(threadForAnalysis) ? mcpToolsForAnalysis.map(t => t.id) : [];
+        // Everything is switched off for this turn: no tools and the short prompt (plainChat.ts).
+        const plainChat = isPlainChat({
+            toolKeys: opts?.toolKeys,
+            enabledMCPServerIds: opts?.enabledMCPServerIds,
+            source: opts?.source,
+            acp: provider?.type === 'acp',
+            headless: headlessRun,
+            isolated: isolatedRun,
+            cron: !!threadForAnalysis && isCronThread(threadForAnalysis),
+            lead: isLeadThread(threadId),
+            artifacts: !!threadForAnalysis?.enableArtifacts,
+            threadSkillIds,
+            messages: turn.messages,
+            claude: isClaudeModel(effectiveProviderType, provider?.type === 'custom' ? resolveCustomApiFormat(provider, modelId) : '', modelId),
+        });
+        const forceNoTools = imageOnlyModel || plainChat;
 
         _perfPhase('pre-analysis setup');
 
@@ -29643,11 +29660,12 @@ ${memoryList}`;
             workspacePath: turn.workspacePath,
             workspaceHostId: turn.workspaceHostId,
             now,
-            crewCatalog: !isolatedRun && subagentsEnabled() ? getManagedAgentCatalogPrompt(undefined, { requireDelegationEnabled: false }) : null,
+            crewCatalog: !isolatedRun && !plainChat && subagentsEnabled() ? getManagedAgentCatalogPrompt(undefined, { requireDelegationEnabled: false }) : null,
             headless: headlessRun,
             // An ACP agent brings its own tools and persona: a short head (turn-prompt.ts).
             acp: provider?.type === 'acp',
             ...(isolatedRun ? { isolated: true } : {}),
+            ...(plainChat ? { plainChat: true } : {}),
         };
         const sentAtTimeZone = opts?.userMessageMetadata?.sentAtTimeZone;
         const guideRequest = () => ({
