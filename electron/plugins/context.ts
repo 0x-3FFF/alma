@@ -1,6 +1,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import * as http from 'http';
+import { isDeepStrictEqual } from 'util';
 import { app, BrowserWindow, ipcMain, keychainSafeStorage, safeStorage as shimSafeStorage, shell } from '../headless/electron-shim';
 import type { SafeStorageLike } from '../headless/safe-storage';
 import { z } from 'zod';
@@ -1289,6 +1290,22 @@ export function createPluginSecretStorage(basePath: string, pluginId: string, sa
     };
 }
 
+const settingsListeners = new WeakMap<PluginContext, EventCallback<SettingsChangeEvent>[]>();
+
+/** Tells the plugin which of its settings the user changed (settings.onDidChange). */
+export function notifyPluginSettings(context: PluginContext, before: Record<string, unknown>, after: Record<string, unknown>): void {
+    for (const key of new Set([...Object.keys(before), ...Object.keys(after)])) {
+        if (isDeepStrictEqual(before[key], after[key])) continue;
+        for (const listener of [...(settingsListeners.get(context) ?? [])]) {
+            try {
+                listener({ key, oldValue: before[key], newValue: after[key] });
+            } catch (error) {
+                console.error('[Plugins] settings.onDidChange:', error);
+            }
+        }
+    }
+}
+
 export function createPluginContext(options: PluginContextOptions): PluginContext {
     const { plugin, checkPermission, getSettings, saveSettings } = options;
 
@@ -2135,6 +2152,7 @@ export function createPluginContext(options: PluginContextOptions): PluginContex
         },
     };
 
+    settingsListeners.set(context, settingsChangeListeners);
     instrumentLiveness(context, plugin.id);
     return context;
 }

@@ -22,7 +22,7 @@ import { closePluginChannels } from './channels';
 import { pluginPanelManager } from './panelManager';
 import { statusBarManager } from './statusBarManager';
 import { resolveBunPath } from '../bunPath';
-import { createPluginContext, setPluginActivating, setPluginManifestThemes, type PluginContext, type Thread, type Message } from './context';
+import { createPluginContext, notifyPluginSettings, setPluginActivating, setPluginManifestThemes, type PluginContext, type Thread, type Message } from './context';
 import type { PluginThemeColors } from './themeManager';
 import { networkFetch } from '../network';
 import { pluginEntryPath } from './entryPath';
@@ -1315,7 +1315,7 @@ export default _default;
         const plugin = this.plugins.get(id);
         if (!plugin) return false;
 
-        plugin.settings = { ...plugin.settings, ...settings };
+        this.setPluginSettings(plugin, { ...plugin.settings, ...settings });
         plugin.updatedAt = new Date().toISOString();
 
         if (this.savePluginState) {
@@ -1337,6 +1337,16 @@ export default _default;
         }
 
         return true;
+    }
+
+    /**
+     * New settings from the user: a plugin that is running hears of them.
+     */
+    setPluginSettings(plugin: PluginInfo, settings: Record<string, unknown>): void {
+        const before = plugin.settings ?? {};
+        plugin.settings = settings;
+        const context = this.pluginContexts.get(plugin.id);
+        if (context) notifyPluginSettings(context, before, settings);
     }
 
     /**
