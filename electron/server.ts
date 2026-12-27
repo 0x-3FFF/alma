@@ -29872,8 +29872,7 @@ ${memoryList}`;
             };
             const referencedObjects = await buildTurnReferencedObjectsContext(threadId, turn.messages, pinnedRefs, goPrompt?.refs);
             if (referencedObjects) {
-                if (provider?.type === 'acp') systemPrompt = `${systemPrompt}\n\n${referencedObjects}`;
-                else onceContext.push(...referenceContextBlocks(referencedObjects));
+                onceContext.push(...referenceContextBlocks(referencedObjects));
                 rearview.visit(`turn:${threadId}`, 'reference');
             }
         } catch (refErr) {
