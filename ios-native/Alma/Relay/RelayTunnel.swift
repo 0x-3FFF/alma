@@ -192,6 +192,8 @@ actor RelayTunnel {
     static let rtcHandshakeTimeout: Duration = .seconds(8)
     /// How long a direct link gets to answer a ping when the app comes back.
     static let directResumePingTimeout: Duration = .milliseconds(1500)
+    /// Frames this far apart are still one answer coming in (`stillBusy`).
+    static let stillComing: Duration = .seconds(1)
     /// A relay round trip older than this no longer speaks for the relay.
     static let relayRTTMaxAge: Duration = .seconds(900)
     /// On the tailnet road, when to time the relay against it.
@@ -2021,7 +2023,7 @@ actor RelayTunnel {
         let direct = route == .direct
         let alive = await Self.ping(socket, timeout: direct ? Self.directResumePingTimeout : .seconds(5))
         guard epoch == myEpoch else { return }
-        if !alive && !isBusy(since: pinged) {
+        if !alive && !stillBusy(since: pinged) {
             Log.relay.info("resume: the \(self.route?.rawValue ?? "?") link did not answer in \((ContinuousClock.now - pinged).ms)")
             fail(
                 direct ? "Direct connection unresponsive after resume" : "Relay tunnel unresponsive after resume",
@@ -2032,7 +2034,7 @@ actor RelayTunnel {
         }
         // The edge answered; make sure the Mac still does too (a direct
         // link's answer already came from the Mac).
-        if !direct, !uploading, !(await reachesMac(timeout: .seconds(6))) {
+        if !direct, !uploading, !(await macAnswers(timeout: .seconds(6))) {
             guard epoch == myEpoch else { return }
             fail(String(localized: "The computer stopped answering through the relay"), cause: .resumeCheck, detail: "the relay answered, the Mac did not in 6s after resume")
             return
@@ -2073,8 +2075,8 @@ actor RelayTunnel {
         case .fresh(let link):
             // A second check (or a connect) took over: it settles this.
             guard resumeDial?.id == id else { return }
-            if isBusy(since: pinged) {
-                // Frames came in, or a large body went out, after all.
+            if stillBusy(since: pinged) {
+                // Frames are coming in, or a large body went out, after all.
                 dropResumeDial()
                 aliveAfterResume()
                 return
@@ -2118,10 +2120,10 @@ actor RelayTunnel {
     /// Nil when the relay and the Mac both answer over `socket`, else what
     /// stayed silent. Both are asked at once: one round trip, not two.
     private func silenceAfterResume(_ socket: TunnelSocket, since pinged: ContinuousClock.Instant) async -> String? {
-        async let mac = reachesMac(timeout: .seconds(6))
+        async let mac = macAnswers(timeout: .seconds(6))
         let ponged = await Self.ping(socket, timeout: .seconds(5))
-        if !ponged, !isBusy(since: pinged) { return "no pong in \((ContinuousClock.now - pinged).ms) after resume" }
-        if await mac || uploading { return nil }
+        if !ponged, !stillBusy(since: pinged) { return "no pong in \((ContinuousClock.now - pinged).ms) after resume" }
+        if await mac || uploading || stillBusy(since: pinged) { return nil }
         return "the relay answered, the Mac did not in 6s after resume"
     }
 
@@ -2214,6 +2216,31 @@ actor RelayTunnel {
         return lastProgress >= started
     }
 
+    /// Does the Mac answer this very question? After a sleep any frame will
+    /// not do, as it does for `reachesMac`: see `stillBusy`.
+    private func macAnswers(timeout: Duration) async -> Bool {
+        let answer = Answer()
+        Task { [weak self] in
+            guard (try? await self?.request(method: "GET", path: "/api/health", headers: [:], body: nil)) != nil else { return }
+            await answer.came()
+        }
+        let step: Duration = .milliseconds(100)
+        var awake: Duration = .zero
+        while awake < timeout {
+            if await answer.here { return true }
+            let t0 = ContinuousClock.now
+            try? await Task.sleep(for: step)
+            if Task.isCancelled { break }
+            awake += Self.awakeTime(step, took: ContinuousClock.now - t0)
+        }
+        return await answer.here
+    }
+
+    private actor Answer {
+        private(set) var here = false
+        func came() { here = true }
+    }
+
     private func noteProgress() {
         lastProgress = .now
     }
@@ -2225,6 +2252,13 @@ actor RelayTunnel {
         if lastProgress >= pinged { return true }
         guard let lastBulkSend else { return false }
         return ContinuousClock.now - lastBulkSend < Self.sendGrace
+    }
+
+    /// `isBusy` after a sleep. What the phone took in before it slept is read
+    /// on waking, just after the ping: that says nothing about the link now,
+    /// so frames must still be coming.
+    private func stillBusy(since pinged: ContinuousClock.Instant) -> Bool {
+        uploading || (isBusy(since: pinged) && ContinuousClock.now - lastProgress < Self.stillComing)
     }
 
     /// True when the edge answers the ping in time. The completion handler

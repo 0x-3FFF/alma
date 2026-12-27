@@ -81,6 +81,41 @@ final class ResumeRaceTests: XCTestCase {
         await tunnel.close()
     }
 
+    /// Frames the phone took in before it slept are read on waking: they are
+    /// no sign that the link still lives.
+    func testFramesFromBeforeTheSleepAreNoSignOfLife() async throws {
+        let mac = try await FakeMac(code: "resume-race-leftover")
+        defer { mac.stop() }
+        let tunnel = RelayTunnel(origin: mac.origin, code: mac.code)
+        try await tunnel.connect()
+        mac.silence()
+        mac.talk(times: 1, every: 0.3)
+        let began = ContinuousClock.now
+        await tunnel.checkAlive()
+        let took = ContinuousClock.now - began
+        try await tunnel.connect()
+        print("resume-race: leftover frame, replaced in \(took)")
+        XCTAssertLessThan(took, .milliseconds(3500))
+        let (head, _) = try await tunnel.request(method: "GET", path: "/api/health", headers: [:], body: nil)
+        XCTAssertEqual(head.status, 200)
+        XCTAssertTrue(mac.firstEnded)
+        await tunnel.close()
+    }
+
+    /// A long answer still coming in holds the pong back: the link stays.
+    func testALinkStillDeliveringIsKept() async throws {
+        let mac = try await FakeMac(code: "resume-race-busy")
+        defer { mac.stop() }
+        let tunnel = RelayTunnel(origin: mac.origin, code: mac.code)
+        try await tunnel.connect()
+        mac.silence()
+        mac.talk(times: 40, every: 0.1)
+        await tunnel.checkAlive()
+        guard case .ready = await tunnel.state else { return XCTFail("the tunnel is gone") }
+        XCTAssertFalse(mac.firstEnded)
+        await tunnel.close()
+    }
+
     /// The old link still answers: it stays, and nothing is dialed.
     func testALivingRelayLinkIsKept() async throws {
         let mac = try await FakeMac(code: "resume-race-alive")
@@ -135,6 +170,7 @@ private final class FakeMac: @unchecked Sendable {
         var send: AeadStream?
         var recv: AeadStream?
         var silent = false
+        var ended = false
         init(_ link: NWConnection) { self.link = link }
     }
 
@@ -146,6 +182,7 @@ private final class FakeMac: @unchecked Sendable {
 
     var origin: URL { URL(string: "http://127.0.0.1:\(listener.port!.rawValue)")! }
     var links: Int { queue.sync { peers.count } }
+    var firstEnded: Bool { queue.sync { peers[0].ended } }
     var answerAfter: Double {
         get { queue.sync { delay } }
         set { queue.sync { delay = newValue } }
@@ -173,6 +210,13 @@ private final class FakeMac: @unchecked Sendable {
     /// Every link so far stops answering, pings included. Nothing is closed.
     func silence() { queue.sync { peers.forEach { $0.silent = true } } }
 
+    /// The first link says something nobody asked for, and still answers nothing.
+    func talk(times: Int, every: Double) {
+        for i in 1...times {
+            queue.asyncAfter(deadline: .now() + Double(i) * every) { [self] in seal(["t": "noop"], peers[0]) }
+        }
+    }
+
     func stop() {
         listener.cancel()
         queue.sync { peers.forEach { $0.link.cancel() } }
@@ -187,7 +231,7 @@ private final class FakeMac: @unchecked Sendable {
 
     private func next(_ peer: Peer) {
         peer.link.receiveMessage { [weak self] data, context, _, error in
-            guard let self, error == nil, let context else { return }
+            guard let self, error == nil, let context else { peer.ended = true; return }
             let meta = context.protocolMetadata(definition: NWProtocolWebSocket.definition) as? NWProtocolWebSocket.Metadata
             if !peer.silent { self.got(data ?? Data(), meta?.opcode, peer) }
             self.next(peer)
