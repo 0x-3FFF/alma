@@ -1585,6 +1585,7 @@ func (t *turn) stream() (*nodebridge.TurnOutcome, *nodebridge.TurnError) {
 		notification  string
 		autoContinues int
 		maxAutoCont   = maxAutoContinue()
+		brokenOff     = 0 // replies asked for again because they broke off
 		announced     int
 		brokenLeaks   int
 		cutStreak     int
@@ -2420,7 +2421,15 @@ func (t *turn) stream() (*nodebridge.TurnOutcome, *nodebridge.TurnError) {
 		}
 		announces := tools != nil && len(tools.Tools) > 0 && announced < maxAnnouncedContinues && announcedNextStep(last)
 		rewrite := brokenLeak.Load() && brokenLeaks < maxBrokenLeakContinues
-		if acpHost == nil && !geminiCompletion && last != nil && autoContinues < maxAutoCont && !steerSwitch && (shouldAutoContinue(last, cut) || announces || rewrite) {
+		// Tools ran, and then the reply stopped in the middle of its thinking:
+		// the turn looked finished and nothing said it wasn't. (With nothing
+		// done yet the turn is retried whole, as LLM_EMPTY_STREAM below.)
+		brokeOff := last != nil && brokenOff < maxBrokenOffReasks && stepBrokeOff(steps, last.Text()) &&
+			latest != nil && hasExecutedToolWork(latest.Parts)
+		if brokeOff {
+			brokenOff++
+		}
+		if acpHost == nil && !geminiCompletion && last != nil && autoContinues < maxAutoCont && !steerSwitch && (shouldAutoContinue(last, cut) || announces || rewrite || brokeOff) {
 			autoContinues++
 			nudge := "Your turn ended before the task was finished. Continue working from where you left off until it is fully complete."
 			switch {
