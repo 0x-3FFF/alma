@@ -990,7 +990,7 @@ import {
     generateSummaryText,
     estimateModelMessagesTokens,
     getKeepIndexByTurns,
-    getClearingAwareKeepIndex,
+    getRowsKeepIndex,
     compactionTargetTokenLimit,
     wireToEstimateRatio,
     firstToolCallIdOfKeptTail,
@@ -32562,11 +32562,15 @@ ${memoryList}`;
                         );
                         return { kind: 'compacted', messages: sanitizeStatelessResponseMessages(compactionResult.messages), staleSignatures };
                     }
-                    // Compute which UIMessages were compacted with the SAME
-                    // budget-aware algorithm the live compaction used — the
-                    // turn-based split marked a different set of rows than what
-                    // was actually summarized.
-                    const keepStartIndex = getClearingAwareKeepIndex(uiMessagesForCompaction, keepRecentMessages, stepTargetTokenLimit, threadId).index;
+                    // The rows of the turns this compaction summarized, read off
+                    // its own split. A second split priced over the rows alone
+                    // kept more of them than the request did.
+                    const keepStartIndex = getRowsKeepIndex(
+                        uiMessagesForCompaction,
+                        messagesForCompaction,
+                        compactionResult.compactedCount,
+                        turnHistoryModelCount
+                    );
                     const compactedUiMessages = uiMessagesForCompaction.slice(0, keepStartIndex);
                     const compactedMessageIds = compactedUiMessages.map(m => m.id);
 
