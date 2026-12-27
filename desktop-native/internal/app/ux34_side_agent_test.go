@@ -307,6 +307,7 @@ func TestUx34AgentSideChats(t *testing.T) {
 
 	// The other agent has its own; back here both are open still.
 	a.hdsOpenPane(herdr.LocalHostID, "p2")
+	a.artOpen(artTabSideChat)
 	r.until("Codex's side chats", func() bool {
 		return a.ux34Parent() == "agent:"+herdr.LocalHostID+":s-p2" && r.tt.HasText("Ask about this session without interrupting Codex")
 	})

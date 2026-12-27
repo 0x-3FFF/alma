@@ -194,12 +194,10 @@ type artState struct {
 	hdTerms     map[string]artHdTerm // chats with terminals, by owner (artHdReap)
 	hdReapAt    time.Time
 
-	// New chats whose first message made them (artHdGuardNewChat), by owner:
-	// the Terminal never comes up beside one unasked. true until the dock
-	// has been on the chat's folder or the person picked a tab there.
-	// hdShown is the chat last on screen.
-	hdNew   map[string]bool
-	hdShown string
+	// hd_dock_keep.go. hdTab: tab is the chat's own, picked in it or its
+	// project's last when the dock opened. hdPick: picked before the project
+	// was known. hdSnap: the dock is another chat's now, and does not slide.
+	hdTab, hdPick, hdSnap bool
 }
 
 var (
@@ -425,26 +423,39 @@ func (a *App) artOpen(tab string) {
 // artSetTab is setActiveTab: it also remembers the tab per workspace.
 func (a *App) artSetTab(tab string) {
 	s := a.artS()
+	if s.hd {
+		a.artHdSetTab(s, tab) // hd_dock_keep.go
+		return
+	}
 	s.tab = tab
 	s.tabMenuOpen = false
-	if s.hd {
-		a.artHdPicked(s, tab)
-	}
 	artSaveTab(s.wsID, tab)
 }
 
 // artSetOpen is setIsOpen.
 func (a *App) artSetOpen(open bool) {
 	s := a.artS()
+	if s.hd {
+		if o := a.artHdAhead(); o != "" {
+			d := artHdDocks()[o]
+			d.Open = open
+			a.artHdDockKeep(o, d)
+			if open {
+				a.c1ArtOpenChanged(true)
+			}
+			return
+		}
+		a.artHdSwitch()
+		if s.lastCurrent == "" {
+			return // the new-chat page has no dock to open
+		}
+	}
 	if s.open == open {
 		return
 	}
 	s.open = open
 	if s.hd {
-		artPrefSet(artHdOpenPref, open)
-		if open {
-			delete(s.hdNew, a.artOwner()) // asked for: a chat like any other
-		}
+		a.artHdKeep(s)
 	}
 	a.c1ArtOpenChanged(open) // c1_art_session.go
 	// Content mounts 50ms after opening and unmounts 300ms after closing,
@@ -478,7 +489,7 @@ func (a *App) artToggle() {
 func (a *App) artThreadSwitch() {
 	s := a.artS()
 	if s.hd {
-		a.artHdSwitch() // hd_art.go
+		a.artHdSwitch() // hd_dock_keep.go
 		return
 	}
 	if a.current == s.lastCurrent {
