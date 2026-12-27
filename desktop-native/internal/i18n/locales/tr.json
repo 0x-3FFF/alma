@@ -5382,6 +5382,8 @@
   },
   "commandPalette": {
     "openBeside": "Yanı aç",
+    "on": "Açık",
+    "off": "Kapalı",
     "removeRecent": "Geçmişten kaldır",
     "placeholder": "Konu, dosya, ayar, eylem ara…",
     "searching": "Aranıyor…",

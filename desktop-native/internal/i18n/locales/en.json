@@ -5407,6 +5407,8 @@
     },
     "commandPalette": {
         "openBeside": "Open beside",
+        "on": "On",
+        "off": "Off",
         "removeRecent": "Remove from history",
         "placeholder": "Search threads, files, settings, actions...",
         "searching": "Searching...",

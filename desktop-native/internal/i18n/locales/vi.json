@@ -5365,6 +5365,8 @@
     },
     "commandPalette": {
         "openBeside": "Mở bên cạnh",
+        "on": "Bật",
+        "off": "Tắt",
         "removeRecent": "Xoá khỏi lịch sử",
         "placeholder": "Tìm cuộc trò chuyện, tệp, cài đặt, thao tác...",
         "searching": "Đang tìm...",

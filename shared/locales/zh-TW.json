@@ -5330,6 +5330,8 @@
     },
     "commandPalette": {
         "openBeside": "在側邊以分割畫面開啟",
+        "on": "開",
+        "off": "關",
         "removeRecent": "從歷史中移除",
         "placeholder": "搜尋對話、檔案、設定、操作…",
         "searching": "搜尋中…",

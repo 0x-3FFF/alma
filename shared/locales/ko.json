@@ -5407,6 +5407,8 @@
     },
     "commandPalette": {
         "openBeside": "옆에 열기",
+        "on": "켬",
+        "off": "끔",
         "removeRecent": "기록에서 제거",
         "placeholder": "채팅, 파일, 설정, 작업 검색...",
         "searching": "검색 중...",
