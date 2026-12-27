@@ -831,6 +831,7 @@ import {
 import { ackReactions } from '../shared/lib/messageReactions';
 import { registerPersonalRoutes } from './personal/routes';
 import { todayMessageOf } from './personal/today';
+import { answersOthers, OTHERS_HINT, othersMessageIds } from './personal/othersWords';
 import { latestUserText, pickReplyTarget, repeatedReply } from './personal/replyTarget';
 import { builtinCoderChosen, codingGoesToHerdr, endedOnCompletion, finalReplyText, withoutPersonalVoice } from './personal/policy';
 import { mobileRelayLogFile, relayLog, setMobileRelayLogDir } from './mobile-relay-log';
@@ -27444,6 +27445,14 @@ Do NOT include any explanation, just output the title directly.${
             }
         }
 
+        // A group's notification is not what the user said (X: @0x0000001b).
+        const threadRows = databaseService.getMessagesByThreadId(threadId);
+        if (answersOthers(threadRows)) {
+            console.log("[Memory] Skipping - the turn answered somebody else's message, not the user's");
+            return emptyResult;
+        }
+        const othersIds = othersMessageIds(threadRows);
+
         const embeddingProvider = this.getEmbeddingProvider();
         if (!embeddingProvider) {
             console.log('[Memory] No embedding provider available for memory storage');
@@ -27513,7 +27522,7 @@ Do NOT include any explanation, just output the title directly.${
         if (memoryUserId) {
             const said = messages
                 .slice(-4)
-                .filter(m => m.role === 'user')
+                .filter(m => m.role === 'user' && !othersIds.has(m.id))
                 .map(m => this.extractTextFromUIMessage(m));
             const users = said.flatMap(t => [...t.matchAll(/\[id:(\d+)\]/g)].map(m => `${memoryPlatformForId(memoryPlatform, m[1])}:${m[1]}`));
             memoryGuest = isMemoryGuest(
@@ -27542,9 +27551,10 @@ Do NOT include any explanation, just output the title directly.${
             const conversationText = recentMessages
                 .map(m => {
                     const text = this.extractTextFromUIMessage(m);
-                    return `${m.role}: ${text}`;
+                    return `${othersIds.has(m.id) ? 'others' : m.role}: ${text}`;
                 })
                 .join('\n\n');
+            const othersHint = recentMessages.some(m => othersIds.has(m.id)) ? OTHERS_HINT : '';
 
             // Detect if this is a group chat thread — if so, only memorize the owner's info
             const { channelMappingService } = await import('./channels/channel-mapping');
@@ -27556,7 +27566,7 @@ Do NOT include any explanation, just output the title directly.${
 
             const userWordsOf = (ms: typeof messages) =>
                 ms
-                    .filter(m => m.role === 'user')
+                    .filter(m => m.role === 'user' && !othersIds.has(m.id))
                     .map(m => this.extractTextFromUIMessage(m))
                     .join('\n');
             const result = await generateText({
@@ -27564,6 +27574,7 @@ Do NOT include any explanation, just output the title directly.${
                 instructions:
                     MEMORY_SUMMARIZATION_PROMPT +
                     ownerHint +
+                    othersHint +
                     memoryLanguageLine(
                         // The last turns' words, else the whole conversation's,
                         // else the language most memories are in (Discord: Lifesign).

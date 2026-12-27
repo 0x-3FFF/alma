@@ -57,6 +57,7 @@ type effMsg struct {
 	src    *jsonx.Object
 	before float64
 	notes  bool // pushRow put a dispatch or reply note first
+	others bool // othersWords (memmsgs.go)
 }
 
 // effRow is the part of a stored row buildEffectiveMessages reads.
@@ -416,14 +417,14 @@ func pushRow(row effRow, parts []any, hasParts bool, hostZone string) (*effMsg, 
 	}
 	zone, _ := row.meta.Val("sentAtTimeZone").(string)
 	if row.role != "user" {
-		return &effMsg{parts: parts, hasParts: hasParts, role: row.role, id: row.msgID, meta: row.msgMeta, sentAt: row.createdAt, zone: zone, src: row.msg}, nil
+		return &effMsg{parts: parts, hasParts: hasParts, role: row.role, id: row.msgID, meta: row.msgMeta, sentAt: row.createdAt, zone: zone, src: row.msg, others: othersWords(row)}, nil
 	}
 	local, err := sentAtLocal(row.createdAt, zone, hostZone)
 	if err != nil {
 		return nil, err
 	}
 	line := "[Message sent-at: " + local + " (= " + row.createdAt + "); message time is not event/due/completion time.]"
-	return &effMsg{parts: append([]any{textPart(line)}, parts...), hasParts: true, role: row.role, id: row.msgID, meta: row.msgMeta, sentAt: row.createdAt, zone: zone, src: row.msg, notes: len(notes) > 0}, nil
+	return &effMsg{parts: append([]any{textPart(line)}, parts...), hasParts: true, role: row.role, id: row.msgID, meta: row.msgMeta, sentAt: row.createdAt, zone: zone, src: row.msg, others: othersWords(row), notes: len(notes) > 0}, nil
 }
 
 var zoneName = lazyre.New(`^[A-Za-z][A-Za-z0-9_+-]*(/[A-Za-z0-9_+-]+){0,2}$`)
