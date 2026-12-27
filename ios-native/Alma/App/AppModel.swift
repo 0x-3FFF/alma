@@ -1485,12 +1485,19 @@ final class AppModel {
     /// This launch has read the computer's settings.
     var settingsKnown: Bool { settingsFresh }
 
-    /// The order the list shows projects in: the phone's own once the
-    /// reader has arranged them, the Mac's otherwise.
     /// Root, durable workspaces: the projects a chat can be started in.
     var projectWorkspaces: [Workspace] {
         workspaces.filter { !$0.isSession && !$0.isTemporary && !$0.isWorktree && $0.parentWorkspaceId == nil }
     }
+    /// The same in the order the list shows them. Kept until a project or
+    /// the order changes: the chat list asks at every render.
+    var orderedProjects: [Workspace] {
+        projectsKept(0) { ThreadGrouping.ordered(projectWorkspaces, order: projectOrder, id: \.id, name: \.displayName) }
+    }
+    @ObservationIgnored private let projectsKept = ObservedMemo<Int, [Workspace]>()
+
+    /// The order the list shows projects in: the phone's own once the
+    /// reader has arranged them, the Mac's otherwise.
     var projectOrder: [String] {
         if let phoneProjectOrder { return phoneProjectOrder }
         if !settingsFresh, let key = macProjectOrderKey, let kept = UserDefaults.standard.stringArray(forKey: key) { return kept }
