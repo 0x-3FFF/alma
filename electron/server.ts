@@ -694,6 +694,7 @@ import {
     goTurnCatalog,
     goTurnToolsFrame,
     goTurnToolsFrameOn,
+    laterToolsBlock,
     turnToolKeys,
     turnToolKeysFromFrame,
     useGoTurnToolKeys,
@@ -29791,6 +29792,8 @@ ${memoryList}`;
         selectedTools = toolSet.selectedTools;
         const skillAllow = toolSet.skillAllow;
         if (toolSet.keys) ({ effectiveToolKeys, initialActiveTools } = toolSet.keys);
+        // New picks a long thread names instead of loading (GitHub #670); a gated turn's tools are the gate's.
+        const laterTools = opts?.readOnly || isLeadThread(threadId) ? '' : laterToolsBlock(toolSet.keys?.laterTools);
         // Lead mode (docs/lead.md): the lead directs; whatever the gates above let in, it holds no tool that does the work.
         if (toolSet.keys) ({ tools: selectedTools, effectiveToolKeys, initialActiveTools } = leadToolGate(threadId, selectedTools, { effectiveToolKeys, initialActiveTools }));
         // A side question (readOnlyTurn.ts): it reads to answer, and does nothing else.
@@ -29849,6 +29852,7 @@ ${memoryList}`;
 
         // G7a (shadow): Go's head of the system prompt against this one.
         compareGoHead(threadId, goPrompt?.head ?? goTools?.head, { systemPrompt, dynamicContext, once: onceContext });
+        if (laterTools) onceContext.push(laterTools); // after the head, which Go composes before it knows the tools
 
         // Keep messages as-is (no longer injecting system messages into the array),
         // except `alma thread notify` notices: the model reads each as a
