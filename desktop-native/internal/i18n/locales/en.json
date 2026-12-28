@@ -8502,5 +8502,23 @@
             "autoMore": "{{a}}, {{b}} & {{n}} more",
             "create": "Create room"
         }
+    },
+    "cards": {
+        "untitled": "Interactive Card",
+        "shared": "Shared",
+        "openInBrowser": "Open in browser",
+        "openFailed": "Couldn't open card in browser",
+        "shareWebPage": "Share as web page",
+        "manageShare": "Manage shared link",
+        "linkCopied": "Link copied to clipboard",
+        "shareUpdated": "Updated shared page · Link copied",
+        "updateShare": "Update",
+        "expiresNever": "Never expires",
+        "expiresOn": "Expires {{date}}",
+        "ttlNever": "Never",
+        "expiryUpdated": "Link expiration updated",
+        "saveHtml": "Save HTML",
+        "stopSharing": "Stop sharing",
+        "unshared": "Stopped sharing"
     }
 }
