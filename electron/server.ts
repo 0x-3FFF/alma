@@ -31114,6 +31114,7 @@ ${memoryList}`;
                     command: launch.command,
                     args: launch.args,
                     spawnCwd: launch.spawnCwd,
+                    stdinFirst: launch.stdinFirst,
                     mcpServers: convertMcpServersToACPFormat(config.mcpServers, { local: !launch.remote }),
                 } as unknown as Record<string, unknown>,
                 acpCommand: provider.acpCommand ?? undefined,

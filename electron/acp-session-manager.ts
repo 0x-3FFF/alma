@@ -31,7 +31,7 @@ import {
 } from './acp-ask-user-question';
 import { AgySubagentFolder } from './acp-agy-subagents';
 import { buildAcpEnv, codexAcpAuthMethodId, isAgyCommand } from './acp-launch';
-import { pinAgentSpawnCwd, remoteAcpAgentScript, remoteAcpExitHint, remoteAcpSshCommand } from './acp-remote-launch';
+import { pinAgentSpawnCwd, remoteAcpAgentScript, remoteAcpEnvLine, remoteAcpExitHint, remoteAcpSshCommand } from './acp-remote-launch';
 import { AcpAgentExitedError, AcpAgentSpawnError, acpStartupFailureText, watchAcpAgentExit } from './acp-startup-error';
 import { buildSshArgs, getRemoteHost, resolveHostIdForPath, sshBin } from './remote/remoteHostService';
 import { claudeCodeExecutableOverrides } from './acp-claude-executable';
@@ -270,6 +270,14 @@ export interface AcpSecretsSource {
     redact(text: string): string;
 }
 
+/** Which variables differ, for the log. Names only: the values hold the provider's key. */
+export function changedEnvNames(before: object | undefined, after: object | undefined): string {
+    const a = new Map(Object.entries(before ?? {}));
+    const b = new Map(Object.entries(after ?? {}));
+    const names = [...new Set([...a.keys(), ...b.keys()])].filter(k => a.get(k) !== b.get(k));
+    return names.join(', ') || 'order';
+}
+
 export function acpSecretsStamp(env: Record<string, string>): string {
     const entries = Object.keys(env)
         .sort()
@@ -415,6 +423,8 @@ export interface AgentLaunch {
     args: string[];
     /** Where the process starts, when that is not the session's cwd. */
     spawnCwd?: string;
+    /** What the process reads before the protocol: an SSH project's agent's environment. */
+    stdinFirst?: string;
     /** The agent and host, when it runs on an SSH project's host. */
     remote?: { command: string; target: string };
 }
@@ -440,6 +450,7 @@ export function agentLaunch(config: ACPSessionConfig): AgentLaunch {
         command: sshBin(),
         args: [...buildSshArgs(host), '-T', host.sshTarget, remoteAcpSshCommand(script)],
         spawnCwd: os.homedir(),
+        stdinFirst: remoteAcpEnvLine(config.apiProviderEnv) || undefined,
         remote: { command: agent.command, target: host.name },
     };
 }
@@ -1188,9 +1199,7 @@ class ACPSessionManager {
                     console.log(`[ACP] CWD changed from ${existingSession.config.cwd} to ${config.cwd}, recreating session`);
                 }
                 if (envChanged) {
-                    console.log(`[ACP] API provider env changed, recreating session`);
-                    console.log(`[ACP] Old env: ${JSON.stringify(oldEnv || {})}`);
-                    console.log(`[ACP] New env: ${JSON.stringify(newEnv || {})}`);
+                    console.log(`[ACP] API provider env changed (${changedEnvNames(oldEnv, newEnv)}), recreating session`);
                 }
                 // Clean up existing session (the whole agent tree, see acp-dispose.ts —
                 // provider.cleanup() only SIGTERMs the npx wrapper)
@@ -1281,7 +1290,7 @@ class ACPSessionManager {
         console.log(`[ACP] Launch env overrides: ${Object.keys(env).join(', ')}`);
 
         const provider = (await loadAcpSdk()).createACPProvider(providerOptions);
-        if (launch.spawnCwd) pinAgentSpawnCwd(provider, launch.spawnCwd);
+        if (launch.spawnCwd) pinAgentSpawnCwd(provider, launch.spawnCwd, launch.stdinFirst);
 
         const session: ACPSession = {
             provider,
@@ -1729,6 +1738,7 @@ class ACPSessionManager {
                           args: launch.args,
                           env: buildAcpEnv(config.command, config.apiProviderEnv, config.args),
                           cwd: launch.spawnCwd ?? config.cwd,
+                          stdinFirst: launch.stdinFirst,
                       })
                     : undefined);
             throw new AcpAgentStartError(said ? `"${name}" failed to start: ${said}` : error.message);
