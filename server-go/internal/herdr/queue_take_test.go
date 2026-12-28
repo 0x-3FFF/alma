@@ -106,6 +106,7 @@ func TestTakeQueued(t *testing.T) {
 	for _, c := range []struct {
 		name  string
 		queue []string
+		asked []string // what Alma sent to the pane
 		setup func(*queueClaude)
 		want  string
 		code  string
@@ -122,6 +123,8 @@ func TestTakeQueued(t *testing.T) {
 		{name: "taken in meanwhile", queue: []string{"one"}, setup: func(b *queueClaude) { b.before = b.absorb }, code: "queue_empty", sent: []string{"up", "text"}},
 		{name: "a file that comes late", queue: []string{"one", "two"}, setup: func(b *queueClaude) { b.silent = true }, want: "one\ntwo", sent: []string{"up", "text"}},
 		{name: "an image", queue: []string{"one", "[Image #1] look"}, code: "queue_image"},
+		{name: "an image Alma sent", queue: []string{"one", "[Image #4]", "[Image #5] [Image #6]"}, asked: []string{"/u/old.png", "one", `/u/a.png`, `"/u/b c.jpg" /u/d.png`}, want: "one\n/u/a.png\n\"/u/b c.jpg\" /u/d.png", sent: []string{"up", "text"}},
+		{name: "an image of another's", queue: []string{"[Image #4]", "[Image #5]"}, asked: []string{"/u/a.png"}, code: "queue_image"},
 		{name: "a question up", queue: []string{"one"}, setup: func(b *queueClaude) { b.screen = "Do you want to proceed?\n❯ 1. Yes\n  2. No\n\nEsc to cancel" }, code: "agent_blocked"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
@@ -141,7 +144,11 @@ func TestTakeQueued(t *testing.T) {
 				Hub: HerdrHubOptions{Present: func(s string) bool { return s == hereSock }, Clock: newFakeClock()}})
 			r.Calls.Pause = func(int) {}
 			tr := &herdrtranscript.Transcript{Path: b.file, Format: herdrtranscript.Claude}
-			got, err := r.takeQueued("w1:p1", tr)
+			for _, a := range c.asked {
+				r.agyQueue.prompted("w1:p1", a, r.o.Now())
+			}
+			back, err := r.takeQueued("w1:p1", tr)
+			got := strings.Join(back, "\n")
 			code := ""
 			if e, ok := err.(*RPCError); ok {
 				code = e.Code
@@ -161,14 +168,74 @@ func TestTakeQueued(t *testing.T) {
 	}
 }
 
+func TestSplitUploads(t *testing.T) {
+	for _, c := range []struct {
+		in    string
+		files []string
+		text  string
+	}{
+		{"fix teh test", nil, "fix teh test"},
+		{"/d/uploads/1.png look  at this\ntwo", []string{"/d/uploads/1.png"}, "look  at this\ntwo"},
+		{`"/d/uploads/9/a b.pdf" /d/uploads/2.png`, []string{"/d/uploads/9/a b.pdf", "/d/uploads/2.png"}, ""},
+		// Words the user wrote stay words.
+		{"/etc/hosts is wrong", nil, "/etc/hosts is wrong"},
+		{`"quoted" and /d/uploads/1.png`, nil, `"quoted" and /d/uploads/1.png`},
+		{`"never closed`, nil, `"never closed`},
+		{"\u200b!ls", nil, "!ls"},
+		// A passage quoted stands before the files.
+		{"> a line\n>\n> more\n\n> two\n\n/d/uploads/1.png why?", []string{"/d/uploads/1.png"}, "> a line\n>\n> more\n\n> two\n\nwhy?"},
+		{"> a line\n\n/d/uploads/1.png", []string{"/d/uploads/1.png"}, "> a line"},
+		{"> only this", nil, "> only this"},
+		{"<pasted_content id=\"1\">\n/d/uploads/1.png one\ntwo\n</pasted_content id=\"1\">", []string{"/d/uploads/1.png"}, "one\ntwo"},
+	} {
+		if files, text := splitUploads(c.in, "/d/uploads"); !slices.Equal(files, c.files) || text != c.text {
+			t.Errorf("%q: %q, %q", c.in, files, text)
+		}
+	}
+}
+
+// A message on its way in and the taking back wait for each other.
+func TestPromptGate(t *testing.T) {
+	var g promptGate
+	sent := g.send("p")
+	if _, ok := g.take("p"); ok {
+		t.Fatal("taken with a message on its way")
+	}
+	other, ok := g.take("q")
+	if !ok {
+		t.Fatal("another pane is not in the way")
+	}
+	other()
+	sent()
+	taken, ok := g.take("p")
+	if !ok {
+		t.Fatal("not taken")
+	}
+	if _, ok := g.take("p"); ok {
+		t.Fatal("taken twice")
+	}
+	in := make(chan func())
+	go func() { in <- g.send("p") }()
+	select {
+	case <-in:
+		t.Fatal("a message went in meanwhile")
+	case <-time.After(30 * time.Millisecond):
+	}
+	taken()
+	(<-in)()
+	if len(g.panes) != 0 {
+		t.Error("kept", len(g.panes))
+	}
+}
+
 func TestMarkEditable(t *testing.T) {
 	q := []herdrtranscript.QueuedMessage{{ID: "a", Text: "one"}, {ID: "b", Text: "two"}}
-	markEditable(q)
+	markEditable(q, nil)
 	if got := jsonx.MarshalString(herdrtranscript.QueueJS(q)); got != `[{"id":"a","text":"one","editable":true},{"id":"b","text":"two","editable":true}]` {
 		t.Error(got)
 	}
 	q = []herdrtranscript.QueuedMessage{{ID: "a", Text: "one"}, {ID: "b", Text: "[Image #2] two"}}
-	markEditable(q)
+	markEditable(q, nil)
 	if q[0].Editable || q[1].Editable {
 		t.Error("an image would be lost")
 	}

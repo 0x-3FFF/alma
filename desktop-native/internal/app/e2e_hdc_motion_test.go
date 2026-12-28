@@ -12,6 +12,7 @@ package app
 import (
 	"encoding/json"
 	"image"
+	"image/png"
 	"math"
 	"net/http"
 	"net/http/httptest"
@@ -45,11 +46,11 @@ func (m *hdcMoE2E) sentKeys() []string {
 	return append([]string(nil), m.keys...)
 }
 
-// hdcMoSetup is hdcE2ESetup with a herdr host whose chat socket sends what
-// the test feeds it.
 // hdcMoMux adds routes to hdcMoSetup's host.
 var hdcMoMux func(*http.ServeMux)
 
+// hdcMoSetup is hdcE2ESetup with a herdr host whose chat socket sends what
+// the test feeds it.
 func hdcMoSetup(t *testing.T) *hdcMoE2E {
 	t.Helper()
 	t.Setenv("ALMA_NATIVE_PREFS", filepath.Join(t.TempDir(), "ui-prefs.json"))
@@ -675,6 +676,14 @@ func TestE2EHdcQueuedEdit(t *testing.T) {
 			w.Header().Set("Content-Type", "application/json")
 			json.NewEncoder(w).Encode(answer)
 		})
+		mux.HandleFunc("/api/herdr/file", func(w http.ResponseWriter, r *http.Request) {
+			if r.URL.Query().Get("path") != "/data/uploads/1.png" {
+				http.NotFound(w, r)
+				return
+			}
+			w.Header().Set("Content-Type", "image/png")
+			png.Encode(w, image.NewNRGBA(image.Rect(0, 0, 8, 8)))
+		})
 	}
 	hdcE2EToasts = true
 	t.Cleanup(func() { hdcMoMux, hdcE2EToasts = nil, false })
@@ -751,18 +760,33 @@ func TestE2EHdcQueuedEdit(t *testing.T) {
 		t.Fatalf("the caret isn't at the end of what came back: %q", d.text)
 	}
 
+	// The files sent with them are attached again.
+	mu.Lock()
+	answer = map[string]any{"ok": true, "text": "", "attachments": []any{"/data/uploads/1.png", "/data/uploads/2/notes on it.pdf"}}
+	mu.Unlock()
+	was := d.text
+	say("with files", true, true)
+	m.until(t, "edit back", shown)
+	press()
+	m.until(t, "the files in the box", func() bool { return len(d.atts) == 2 && d.atts[0].thumb != nil })
+	if d.text != was || !d.canSend() || hdcJoinMessage(d.atts, "x") != `/data/uploads/1.png "/data/uploads/2/notes on it.pdf" x` {
+		t.Fatalf("box %q, sends %q", d.text, hdcJoinMessage(d.atts, "x"))
+	}
+	say("gone too")
+	m.idle(400 * time.Millisecond)
+	shot(t, m.tt, "queued-edit-files")
+
 	// Taken in just before: the box stays as it is, and a word says why.
 	mu.Lock()
 	answer = map[string]any{"error": map[string]any{"code": "queue_empty", "message": "x"}}
 	mu.Unlock()
-	was := d.text
 	say("again", true, true)
 	m.until(t, "edit back", shown)
 	press()
 	m.until(t, "said", func() bool {
 		return slices.ContainsFunc(m.tt.Texts(), func(s string) bool { return strings.HasPrefix(s, "The agent already has this message") })
 	})
-	if d.text != was || d.sending {
+	if d.text != was || len(d.atts) != 2 || d.sending {
 		t.Fatalf("box %q, sending %v", d.text, d.sending)
 	}
 	shot(t, m.tt, "queued-edit-late")

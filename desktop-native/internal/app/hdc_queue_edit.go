@@ -10,6 +10,8 @@ package app
 import (
 	"context"
 	"errors"
+	"strconv"
+	"strings"
 	"time"
 	"unicode/utf8"
 
@@ -59,7 +61,7 @@ func (a *App) hdcQueuedEdit(c *ui.Context, p *theme.Palette, ps *hdcPaneSt, queu
 	go func() {
 		ctx, cancel := context.WithTimeout(a.ctxOrBg(), 30*time.Second)
 		defer cancel()
-		text, err := sel.Backend.TakeQueued(ctx, sel.Pane.ID)
+		back, err := sel.Backend.TakeQueued(ctx, sel.Pane.ID)
 		a.update(func() {
 			ps.queuedTaking, d.sending = false, false
 			if err != nil {
@@ -71,9 +73,40 @@ func (a *App) hdcQueuedEdit(c *ui.Context, p *theme.Palette, ps *hdcPaneSt, queu
 				a.showToast(headline)
 				return
 			}
-			text = hdcDisplayQueued(text)
-			d.putBack(text, nil)
+			text := hdcDisplayQueued(back.Text)
+			d.putBack(text, a.hdcSentAtts(sel.Backend, back.Files))
 			d.caret, d.focus = utf8.RuneCountInString(text), true
 		})
 	}()
+}
+
+// hdcSentAtts is files that went with a message, by their paths on the
+// agent's computer, as attachments again. An image shows its name until its
+// picture is here.
+func (a *App) hdcSentAtts(b *herdr.ChatBackend, paths []string) []*hdcAtt {
+	var out []*hdcAtt
+	for _, path := range paths {
+		hdcAttSeq++
+		name := path[strings.LastIndexAny(path, `/\`)+1:]
+		att := &hdcAtt{id: "att-" + strconv.Itoa(hdcAttSeq), name: name, path: path}
+		out = append(out, att)
+		if !strings.HasPrefix(cmpMediaType(name), "image/") {
+			continue
+		}
+		go func() {
+			ctx, cancel := context.WithTimeout(a.ctxOrBg(), 30*time.Second)
+			defer cancel()
+			data, err := b.File(ctx, path)
+			if err != nil {
+				return
+			}
+			thumb, err := ui.DecodeImage(data)
+			if err != nil {
+				return
+			}
+			releaseBitmapPixels(thumb)
+			a.update(func() { att.thumb, att.data = thumb, data })
+		}()
+	}
+	return out
 }

@@ -126,7 +126,7 @@ func expectChat(t *testing.T, file string, page *herdrtranscript.Page, models bo
 	if err != nil {
 		t.Fatal(err)
 	}
-	markEditable(q)
+	markEditable(q, nil)
 	st, err := tr.AgentSettings()
 	if err != nil {
 		t.Fatal(err)
