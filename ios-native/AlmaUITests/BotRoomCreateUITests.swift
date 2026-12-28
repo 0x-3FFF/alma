@@ -15,7 +15,7 @@ final class BotRoomCreateUITests: XCTestCase {
 
     func testANewBotJoinsTheRoom() {
         let app = XCUIApplication()
-        app.launchEnvironment = ["ALMA_DEV_SCREEN": "bots", "ALMA_DEV_ROOM": "1"]
+        app.launchEnvironment = ["ALMA_DEV_SCREEN": "bots", "ALMA_DEV_NO_SAFE_MODE": "1", "ALMA_DEV_ROOM": "1"]
         app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         app.launch()
 
