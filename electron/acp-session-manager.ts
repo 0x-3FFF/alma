@@ -30,7 +30,7 @@ import {
     type AskUserQuestionParsed,
 } from './acp-ask-user-question';
 import { AgySubagentFolder } from './acp-agy-subagents';
-import { buildAcpEnv, codexAcpAuthMethodId, isAgyCommand } from './acp-launch';
+import { buildAcpEnv, codexKeyLaunch, isAgyCommand } from './acp-launch';
 import { pinAgentSpawnCwd, remoteAcpAgentScript, remoteAcpEnvLine, remoteAcpExitHint, remoteAcpSshCommand } from './acp-remote-launch';
 import { AcpAgentExitedError, AcpAgentSpawnError, acpStartupFailureText, watchAcpAgentExit } from './acp-startup-error';
 import { buildSshArgs, getRemoteHost, resolveHostIdForPath, sshBin } from './remote/remoteHostService';
@@ -1147,8 +1147,11 @@ class ACPSessionManager {
      * Get an existing session or create a new one for a thread
      * If the cwd or apiProviderEnv has changed, recreate the session
      */
-    async getOrCreateSession(threadId: string, providerId: string, config: ACPSessionConfig): Promise<ACPProviderInstance> {
+    async getOrCreateSession(threadId: string, providerId: string, wanted: ACPSessionConfig): Promise<ACPProviderInstance> {
         const sessionKey = this.getSessionKey(threadId, providerId);
+        // Codex on a key: with the launch, never over the user's own Codex login.
+        const keyed = codexKeyLaunch(!!wanted.linkedProviderId, wanted.authMethodId, wanted.command, wanted.args, wanted.apiProviderEnv);
+        const config: ACPSessionConfig = { ...wanted, authMethodId: keyed.authMethodId, args: keyed.args, apiProviderEnv: keyed.env };
         // Probe the user's `claude` CLI (async `--version`) only when this call may spawn
         // an agent. It is the only await here: everything after it runs synchronously, so
         // a concurrent call that created the session meanwhile is found and reused below.
@@ -1261,10 +1264,8 @@ class ACPSessionManager {
         };
 
         // Add authMethodId if provided
-        // Zed's codex-acp auth ids → the adapter's own (@agentclientprotocol/codex-acp).
-        const authMethodId = codexAcpAuthMethodId(config.authMethodId, config.command, config.args);
-        if (authMethodId) {
-            (providerOptions as unknown as Record<string, unknown>).authMethodId = authMethodId;
+        if (config.authMethodId) {
+            (providerOptions as unknown as Record<string, unknown>).authMethodId = config.authMethodId;
         }
 
         // Build the launch environment (Lody-style, centralised in acp-launch):
