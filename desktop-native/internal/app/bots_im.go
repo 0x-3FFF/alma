@@ -396,17 +396,27 @@ func (a *App) botIMList(c *ui.Context, p *theme.Palette, ts *threadState, msgs [
 		}
 		return i
 	}
+	split := cvSplitTreeOf(a.cvs.trees, a.current) != nil || a.cvTeamPaneBuilding()
 	// The list's width from the last frame caps an image at the bubble's 72%
 	// (chatList keeps its rows' width the same way).
-	el, er := a.botIMExtra(ts.id)
-	avail := a.bots.imW[ts.id] - el - er
+	w0 := a.bots.imW[ts.id]
+	if w0 <= 0 && !split && a.pc.mainNow > 0 {
+		w0 = a.pc.mainNow
+	}
+	el, er := ccwExtra(w0, a.ccwMaxW(), botIMPadX, botIMPadX)
+	avail := w0 - el - er
 	list := ui.List(c, ls, len(rows), func(i int) {
 		r := &rows[i]
 		a.botIMRowView(c, p, ts, r, avail)
 	})
-	if w := list.Bounds().W; w > 0 {
+	w := a.paneComposerW(list, split)
+	if w <= 0 {
+		w = w0
+	}
+	if w > 0 {
 		a.botsEnsureMaps()
 		a.bots.imW[ts.id] = w
+		el, er = ccwExtra(w, a.ccwMaxW(), botIMPadX, botIMPadX)
 	}
 	list.FillWidth().Grow(1).Padding(9.75, botIMPadX+er, 13, botIMPadX+el)
 }
