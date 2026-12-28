@@ -31,6 +31,12 @@ type Service struct {
 	// ShareConfig returns the configured share server URL ("" = default) and
 	// optional bearer token (Alma account JWT or self-hosted key).
 	ShareConfig func(ctx context.Context) (serverURL, bearer string)
+	// ReadConfig returns the persisted custom shareServerUrl ("" = default) and
+	// whether a custom shareToken is stored (never returning the raw token).
+	ReadConfig func(ctx context.Context) (serverURL string, hasToken bool, err error)
+	// SaveConfig persists shareServerUrl / shareToken updates into settings.cards
+	// without clobbering sibling keys, returning the resulting stored URL and hasToken.
+	SaveConfig func(ctx context.Context, upd ShareConfigUpdate) (serverURL string, hasToken bool, err error)
 	// VerifyHerdrSent checks that (pane, path) was sent by the pane's agent and
 	// returns its canonical local file path.
 	VerifyHerdrSent func(ctx context.Context, pane, rawPath string) (string, error)
@@ -92,9 +98,12 @@ func (s *Service) SnapshotFromFile(ctx context.Context, threadID, herdrPaneID, e
 // Register wires all /api/cards/* routes into the Go router.
 func (s *Service) Register(r *router.Registry) {
 	s.init()
+	r.Handle(http.MethodGet, "/api/cards/config", Group, false, s.routeGetConfig)
+	r.Handle(http.MethodPut, "/api/cards/config", Group, true, s.routePutConfig)
+	r.Handle(http.MethodPost, "/api/cards/hash", Group, true, s.routeHash)
 	r.Handle(http.MethodGet, "/api/cards/shares", Group, false, s.routeListShares)
 	r.Handle(http.MethodPost, "/api/cards/share", Group, true, s.routeShare)
-	r.Handle(http.MethodPatch, "/api/cards/share", Group, true, s.routeUpdateExpiry)
+	r.Handle(http.MethodPatch, "/api/cards/share", Group, true, s.routePatchShare)
 	r.Handle(http.MethodDelete, "/api/cards/share", Group, false, s.routeUnshare)
 	r.Handle(http.MethodPost, "/api/cards/preview", Group, true, s.routeCreatePreview)
 	r.Handle(http.MethodGet, "/api/cards/preview/:token", Group, false, s.routeGetPreview)
@@ -110,11 +119,61 @@ func writeJSON(w http.ResponseWriter, r *http.Request, status int, v any) {
 	httpx.JSON(w, r, status, v)
 }
 
+func (s *Service) routeGetConfig(w http.ResponseWriter, r *http.Request, _ []byte, _ bool) error {
+	cfg, err := s.GetConfig(r.Context())
+	if err != nil {
+		httpx.Error(w, r, http.StatusInternalServerError, err.Error())
+		return nil
+	}
+	writeJSON(w, r, http.StatusOK, cfg)
+	return nil
+}
+
+func (s *Service) routePutConfig(w http.ResponseWriter, r *http.Request, body []byte, _ bool) error {
+	var upd ShareConfigUpdate
+	if err := json.Unmarshal(body, &upd); err != nil {
+		httpx.Error(w, r, http.StatusBadRequest, "invalid JSON body")
+		return nil
+	}
+	cfg, err := s.UpdateConfig(r.Context(), upd)
+	if err != nil {
+		status := http.StatusBadRequest
+		if strings.Contains(err.Error(), "unavailable") {
+			status = http.StatusServiceUnavailable
+		}
+		httpx.Error(w, r, status, err.Error())
+		return nil
+	}
+	writeJSON(w, r, http.StatusOK, cfg)
+	return nil
+}
+
+func (s *Service) routeHash(w http.ResponseWriter, r *http.Request, body []byte, _ bool) error {
+	var req ShareRequest
+	if err := json.Unmarshal(body, &req); err != nil {
+		httpx.Error(w, r, http.StatusBadRequest, "invalid JSON body")
+		return nil
+	}
+	_, _, _, bundle, err := s.resolveBundleForRequest(r.Context(), req)
+	if err != nil {
+		httpx.Error(w, r, http.StatusBadRequest, err.Error())
+		return nil
+	}
+	writeJSON(w, r, http.StatusOK, map[string]any{
+		"contentHash": bundle.ContentHash,
+	})
+	return nil
+}
+
 func (s *Service) routeListShares(w http.ResponseWriter, r *http.Request, _ []byte, _ bool) error {
 	list, err := s.store.ListActiveShares(r.Context())
 	if err != nil {
 		httpx.Error(w, r, http.StatusInternalServerError, err.Error())
 		return nil
+	}
+	refresh := r.URL.Query().Get("refresh")
+	if refresh == "1" || strings.EqualFold(refresh, "true") {
+		list = s.RefreshShares(r.Context(), list)
 	}
 	items := make([]*ShareResponse, 0, len(list))
 	byKey := make(map[string]*ShareResponse, len(list))
@@ -140,30 +199,22 @@ func (s *Service) routeShare(w http.ResponseWriter, r *http.Request, body []byte
 	}
 	res, err := s.Share(r.Context(), req)
 	if err != nil {
-		status := http.StatusBadRequest
-		if strings.Contains(err.Error(), "unreachable") || strings.Contains(err.Error(), "HTTP 5") {
-			status = http.StatusBadGateway
-		}
-		httpx.Error(w, r, status, err.Error())
+		httpx.Error(w, r, httpStatusForShareError(err), err.Error())
 		return nil
 	}
 	writeJSON(w, r, http.StatusOK, res)
 	return nil
 }
 
-func (s *Service) routeUpdateExpiry(w http.ResponseWriter, r *http.Request, body []byte, _ bool) error {
-	var req struct {
-		SourceKey     string `json:"sourceKey"`
-		Slug          string `json:"slug"`
-		ExpiresInDays int    `json:"expiresInDays"`
-	}
+func (s *Service) routePatchShare(w http.ResponseWriter, r *http.Request, body []byte, _ bool) error {
+	var req PatchShareRequest
 	if err := json.Unmarshal(body, &req); err != nil {
 		httpx.Error(w, r, http.StatusBadRequest, "invalid JSON body")
 		return nil
 	}
-	res, err := s.UpdateExpiry(r.Context(), req.SourceKey, req.Slug, req.ExpiresInDays)
+	res, err := s.PatchShare(r.Context(), req)
 	if err != nil {
-		httpx.Error(w, r, http.StatusBadRequest, err.Error())
+		httpx.Error(w, r, httpStatusForShareError(err), err.Error())
 		return nil
 	}
 	writeJSON(w, r, http.StatusOK, res)
