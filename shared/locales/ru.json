@@ -2009,6 +2009,7 @@
             "deepseekNote": "Использует ключ вашего провайдера DeepSeek с оплатой за запрос. Без него используется Google.",
             "mcp": "Сервер MCP",
             "mcpNote": "Ищет и читает страницы инструментами этого сервера. При сбое это делает сама Alma.",
+            "proxy": "Прокси для поиска",
             "mcpNone": "Нет подключённого MCP-сервера с инструментом веб-поиска.",
             "googleSettings": "Настройки Google",
             "googleSettingsDesc": "Язык, регион и Безопасный поиск.",
@@ -2797,6 +2798,11 @@
             "description": "«Авто» выбирает из включённых моделей изображений.",
             "aspectRatio": "Соотношение сторон",
             "addModel": "Добавить модель",
+            "addModelFailed": "Не удалось добавить модель.",
+            "customEndpoint": "Свой адрес…",
+            "customKey": "API-ключ",
+            "customModel": "ID модели",
+            "customAdd": "Добавить",
             "choose": "Выбрать…"
         },
         "translateTo": {
@@ -3037,7 +3043,9 @@
             "regionChina": "Китай",
             "regionSingapore": "Сингапур",
             "regionEurope": "Европа",
-            "regionUnitedStates": "США"
+            "regionUnitedStates": "США",
+            "openaiCompatible": "Совместимый с OpenAI",
+            "baseUrl": "Базовый URL"
         },
         "chatUi": {
             "enableStreamingSoundEffects": "Включить звуки при потоковом ответе",

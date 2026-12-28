@@ -1799,6 +1799,11 @@
         "all": "Tüm Skill'ler",
         "none": "Skill Yok"
       },
+      "agentFollowUpBehavior": {
+        "title": "Ajan çalışırken Enter",
+        "agent": "Ajana ilet",
+        "stop": "Durdur, sonra gönder"
+      },
       "followUpBehavior": {
         "title": "Takip mesajları",
         "queue": "Kuyruk",
@@ -3561,6 +3566,19 @@
     "git": {
       "title": "Git",
       "commitMessageLanguage": "İleti dili",
+      "defaultRemote": "Varsayılan Git uzak deposu",
+      "defaultRemoteDesc": "Boş bırakırsanız veya depoda bu uzak depo yoksa Alma birini kendisi seçer.",
+      "defaultBaseBranch": "Varsayılan temel dal",
+      "defaultBaseBranchDesc": "Projenin kendi temel dalı önceliklidir. Projede o an açık olan sürüm için HEAD yazın.",
+      "branchPrefix": "Dal öneki",
+      "branchPrefixDesc": "Yalnızca Alma'nın oluşturduğu dal adlarına uygulanır.",
+      "pushAfterCommit": "Commit'ten sonra gönder",
+      "pushAfterCommitDesc": "Masaüstü veya web Git panelindeki commit'ten sonra geçerli dalı otomatik gönderir. Asla zorla göndermez.",
+      "commitInstructions": "Commit iletisi talimatları",
+      "commitInstructionsDesc": "AI ile oluşturulan commit iletileri için ek talimatlar. En fazla 4.000 karakter.",
+      "instructionsTooLong": "Kaydedilmedi. Talimatları en fazla 4.000 karaktere kısaltın.",
+      "invalidName": "Kaydedilmedi. En fazla 100 baytlık geçerli bir Git adı kullanın.",
+      "invalidPrefix": "Kaydedilmedi. En fazla 99 baytlık geçerli bir dal öneki kullanın.",
       "poweredByAlma": "Alma tarafından destekleniyor rozeti",
       "poweredByAlmaDesc": "Alma'nın yazdığı PR açıklamaları, sorunlar ve belgeler sonuna küçük bir rozet eklenir",
       "leadFixCI": "Başarısız CI'yi konuya geri gönder",
