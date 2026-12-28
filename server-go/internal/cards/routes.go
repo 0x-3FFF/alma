@@ -346,7 +346,7 @@ func (s *Service) routeGetPreview(w http.ResponseWriter, r *http.Request, _ []by
 		httpx.Error(w, r, http.StatusNotFound, "preview expired or not found")
 		return nil
 	}
-	serveHTML(w, e.html)
+	s.serveHTML(w, r, e.html)
 	return nil
 }
 
@@ -366,7 +366,7 @@ func (s *Service) routeCardPage(w http.ResponseWriter, r *http.Request, _ []byte
 	} else {
 		doc = AssembleStandaloneHTML(rawHTML, rec.Title, dark, assetBase)
 	}
-	serveHTML(w, doc)
+	s.serveHTML(w, r, doc)
 	return nil
 }
 
@@ -440,7 +440,7 @@ func (s *Service) routeHerdrPage(w http.ResponseWriter, r *http.Request, _ []byt
 	} else {
 		doc = AssembleStandaloneHTML(rewritten, title, dark, "")
 	}
-	serveHTML(w, doc)
+	s.serveHTML(w, r, doc)
 	return nil
 }
 
@@ -644,12 +644,54 @@ func (s *Service) serveExport(w http.ResponseWriter, r *http.Request, req ShareR
 	_, _ = w.Write([]byte(doc))
 }
 
-func serveHTML(w http.ResponseWriter, doc string) {
+func sanitizeCardOrigin(r *http.Request, fallbackPort int) string {
+	var rawHost string
+	scheme := "http"
+	if r != nil {
+		rawHost = strings.TrimSpace(r.Host)
+		if r.TLS != nil || strings.EqualFold(strings.TrimSpace(r.Header.Get("X-Forwarded-Proto")), "https") {
+			scheme = "https"
+		}
+	}
+	if rawHost == "" && fallbackPort > 0 {
+		rawHost = fmt.Sprintf("127.0.0.1:%d", fallbackPort)
+	}
+	if rawHost == "" || strings.ContainsAny(rawHost, " \t\r\n;,'\"\\/@") {
+		return ""
+	}
+	u, err := url.Parse(scheme + "://" + rawHost)
+	if err != nil || u.Host == "" || u.User != nil || u.Path != "" || u.RawQuery != "" || u.Fragment != "" {
+		return ""
+	}
+	return scheme + "://" + u.Host
+}
+
+func buildCardPageCSP(origin string) string {
+	imgSrc := "img-src https: data: blob:"
+	mediaSrc := "media-src https: data: blob:"
+	if origin != "" {
+		imgSrc = "img-src " + origin + " https: data: blob:"
+		mediaSrc = "media-src " + origin + " https: data: blob:"
+	}
+	return strings.Join([]string{
+		"sandbox allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox allow-downloads",
+		"default-src 'none'",
+		"script-src 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://unpkg.com https://esm.sh",
+		"style-src 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://unpkg.com https://fonts.googleapis.com",
+		imgSrc,
+		"font-src https: data:",
+		mediaSrc,
+		"connect-src https://cdn.jsdelivr.net https://esm.sh",
+	}, "; ")
+}
+
+func (s *Service) serveHTML(w http.ResponseWriter, r *http.Request, doc string) {
 	h := w.Header()
 	httpx.Common(h)
 	h.Set("Content-Type", "text/html; charset=utf-8")
 	h.Set("Cache-Control", "private, no-cache")
 	h.Set("X-Content-Type-Options", "nosniff")
+	h.Set("Content-Security-Policy", buildCardPageCSP(sanitizeCardOrigin(r, s.PublicPort)))
 	w.WriteHeader(http.StatusOK)
 	_, _ = w.Write([]byte(doc))
 }

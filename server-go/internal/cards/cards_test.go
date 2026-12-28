@@ -11,6 +11,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -766,5 +767,114 @@ func TestRenderOGCoverPNGDimensionsAndThemes(t *testing.T) {
 				t.Fatalf("generated OG cover looks flat: corner=%v center=%v", c0, c1)
 			}
 		})
+	}
+}
+
+func TestCardPreviewPagesSetOpaqueOriginSandboxCSP(t *testing.T) {
+	dataDir := t.TempDir()
+	workDir := t.TempDir()
+	pngPath := filepath.Join(workDir, "shot.png")
+	if err := os.WriteFile(pngPath, []byte("\x89PNG\r\n\x1a\nfake"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	htmlPath := filepath.Join(workDir, "demo.html")
+	if err := os.WriteFile(htmlPath, []byte(`<div><img src="./shot.png"><script>window.__ok=1</script></div>`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	svc := &Service{
+		DataDir:    dataDir,
+		PublicPort: 23001,
+		VerifyHerdrSent: func(_ context.Context, pane, rawPath string) (string, error) {
+			if pane == "w1:p1" && rawPath == htmlPath {
+				return htmlPath, nil
+			}
+			return "", os.ErrNotExist
+		},
+	}
+	defer svc.Close()
+
+	reg := router.New("")
+	svc.Register(reg)
+
+	rec, _, err := svc.SnapshotFromFile(context.Background(), "th1", "", "", htmlPath, "CSP Card", "", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Create an ephemeral preview token.
+	prevRes, err := routetest.Do(t, reg, http.MethodPost, "/api/cards/preview", `{"html":"<div><script>1+1</script></div>","title":"Preview"}`)
+	if err != nil || prevRes.Code != 200 {
+		t.Fatalf("create preview: err=%v code=%d body=%s", err, prevRes.Code, prevRes.Body.String())
+	}
+	var prevBody struct {
+		Token string `json:"token"`
+	}
+	if err := json.Unmarshal(prevRes.Body.Bytes(), &prevBody); err != nil || prevBody.Token == "" {
+		t.Fatalf("preview token decode: err=%v body=%s", err, prevRes.Body.String())
+	}
+
+	origin := "http://127.0.0.1:23001"
+	paths := []struct {
+		name string
+		path string
+	}{
+		{"card-page", "/api/cards/" + rec.ID + "/page?theme=light"},
+		{"preview-token", "/api/cards/preview/" + prevBody.Token},
+		{"herdr-page", "/api/cards/herdr/page?pane=w1:p1&path=" + url.QueryEscape(htmlPath)},
+	}
+
+	for _, tc := range paths {
+		t.Run(tc.name, func(t *testing.T) {
+			req := httptest.NewRequest(http.MethodGet, origin+tc.path, nil)
+			recW := httptest.NewRecorder()
+			// Simulate originguard.Seal pre-setting restrictive SealedCSP before routing.
+			recW.Header().Set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; sandbox")
+			rt := reg.Lookup(req)
+			if rt == nil {
+				t.Fatalf("route not matched: %s", tc.path)
+			}
+			if err := rt.Handler(recW, req, nil, false); err != nil {
+				t.Fatalf("handler err: %v", err)
+			}
+			if recW.Code != http.StatusOK {
+				t.Fatalf("status = %d, want 200", recW.Code)
+			}
+			csp := recW.Header().Get("Content-Security-Policy")
+			if !strings.Contains(csp, "sandbox allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox allow-downloads") {
+				t.Fatalf("missing opaque-origin sandbox directives: %q", csp)
+			}
+			if strings.Contains(csp, "allow-same-origin") {
+				t.Fatalf("CSP must NOT contain allow-same-origin: %q", csp)
+			}
+			if !strings.Contains(csp, "img-src "+origin+" https: data: blob:") {
+				t.Fatalf("img-src missing local origin %q: %q", origin, csp)
+			}
+			if !strings.Contains(csp, "media-src "+origin+" https: data: blob:") {
+				t.Fatalf("media-src missing local origin %q: %q", origin, csp)
+			}
+			// Extract connect-src directive and confirm local origin is excluded.
+			var connectSrc string
+			for _, part := range strings.Split(csp, ";") {
+				p := strings.TrimSpace(part)
+				if strings.HasPrefix(p, "connect-src ") {
+					connectSrc = p
+					break
+				}
+			}
+			if connectSrc != "connect-src https://cdn.jsdelivr.net https://esm.sh" {
+				t.Fatalf("unexpected connect-src = %q (full CSP: %q)", connectSrc, csp)
+			}
+			if strings.Contains(connectSrc, origin) || strings.Contains(connectSrc, "127.0.0.1") {
+				t.Fatalf("connect-src must NOT include local origin: %q", connectSrc)
+			}
+		})
+	}
+
+	// Crafted Host header with semicolon/whitespace must be rejected cleanly (no CSP injection).
+	badReq := httptest.NewRequest(http.MethodGet, "http://127.0.0.1:23001/api/cards/"+rec.ID+"/page", nil)
+	badReq.Host = "127.0.0.1:23001; script-src 'unsafe-eval'"
+	if got := sanitizeCardOrigin(badReq, 23001); got != "" {
+		t.Fatalf("crafted Host was not rejected: %q", got)
 	}
 }
