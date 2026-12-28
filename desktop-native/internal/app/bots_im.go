@@ -213,7 +213,7 @@ func botIMHerdrChats(m *api.Message) []n3aHerdrChat {
 	if m.Role() != "assistant" {
 		return nil
 	}
-	return n3aMessageChats(m)
+	return n3aMessageChats(m, n3aChatsOf(m))
 }
 
 // botIMHerdrW is the herdr cards' narrowest: a card's own width under a
