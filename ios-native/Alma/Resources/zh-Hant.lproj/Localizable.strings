@@ -2597,3 +2597,6 @@
 "Failed to load share server settings" = "載入分享伺服器設定失敗";
 "Failed to save share server settings" = "儲存分享伺服器設定失敗";
 "The write-in field didn't open" = "填寫框沒有開啟";
+"Export" = "匯出";
+"Markdown with thinking and tools" = "Markdown（含思考與工具呼叫）";
+"Couldn't export the chat" = "無法匯出對話";

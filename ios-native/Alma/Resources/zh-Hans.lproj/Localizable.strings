@@ -2603,3 +2603,6 @@
 "Failed to load share server settings" = "加载分享服务器设置失败";
 "Failed to save share server settings" = "保存分享服务器设置失败";
 "The write-in field didn't open" = "填写框没有打开";
+"Export" = "导出";
+"Markdown with thinking and tools" = "Markdown（含思考与工具调用）";
+"Couldn't export the chat" = "无法导出对话";
