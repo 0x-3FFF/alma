@@ -7595,6 +7595,7 @@
       "typeSomething": "Bir şey yazın",
       "changed": "Bilgisayarda soru değişti. Hiçbir şey gönderilmedi.",
       "notReached": "Bilgisayar yanıt vermedi. Hiçbir şey gönderilmedi.",
+      "writeInShut": "Serbest yanıt alanı açılmadı. Yazdıklarınız gönderilmedi.",
       "more": "{{count}} daha",
       "command": "Komut",
       "showAll": "Tüm {{count}} satırı göster",

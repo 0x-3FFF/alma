@@ -2602,3 +2602,4 @@
 "Failed to load shared pages" = "加载已分享页面失败";
 "Failed to load share server settings" = "加载分享服务器设置失败";
 "Failed to save share server settings" = "保存分享服务器设置失败";
+"The write-in field didn't open" = "填写框没有打开";

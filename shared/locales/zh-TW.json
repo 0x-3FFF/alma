@@ -7484,6 +7484,7 @@
             "typeSomething": "輸入內容",
             "changed": "電腦上的問題已經變了，沒有傳送任何內容。",
             "notReached": "電腦沒有回應，沒有傳送任何內容。",
+            "writeInShut": "填寫框沒有開啟，你寫的內容沒有送出。",
             "more": "還有 {{count}} 個",
             "command": "指令",
             "showAll": "展開全部（{{count}} 行）",

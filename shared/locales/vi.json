@@ -7547,6 +7547,7 @@
             "typeSomething": "Nhập nội dung",
             "changed": "Câu hỏi trên máy tính đã thay đổi. Không có gì được gửi.",
             "notReached": "Máy tính không phản hồi. Không có gì được gửi.",
+            "writeInShut": "Ô tự nhập không mở ra. Nội dung bạn viết chưa được gửi.",
             "more": "{{count}} mục nữa",
             "command": "Lệnh",
             "showAll": "Hiện tất cả {{count}} dòng",

@@ -2596,3 +2596,4 @@
 "Failed to load shared pages" = "載入已分享頁面失敗";
 "Failed to load share server settings" = "載入分享伺服器設定失敗";
 "Failed to save share server settings" = "儲存分享伺服器設定失敗";
+"The write-in field didn't open" = "填寫框沒有開啟";
