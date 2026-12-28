@@ -1939,7 +1939,9 @@
             "addLabel": "新增標籤",
             "noLabels": "還沒有建立標籤",
             "deleteLabelTitle": "刪除標籤",
-            "deleteLabelDesc": "確定要刪除此標籤嗎？使用此標籤的對話將不再被標記。"
+            "deleteLabelDesc": "確定要刪除此標籤嗎？使用此標籤的對話將不再被標記。",
+            "sidebarSmart": "智慧分類",
+            "sidebarSmartDesc": "使用工具模型依任務主題智慧分組"
         },
         "network": {
             "title": "網路",
@@ -4187,6 +4189,24 @@
             "archiveGroup": "封存分組",
             "ungroupAll": "解散分組",
             "menu": "分組選項"
+        },
+        "smart": {
+            "title": "智慧分類",
+            "reclassify": "重新分類",
+            "reclassifyTip": "使用工具模型重新歸納所有工作階段",
+            "classifying": "正在分類…",
+            "uncategorized": "未分類",
+            "noToolModel": "請在設定中設定工具模型以啟用智慧分類。",
+            "openSettings": "開啟設定",
+            "failed": "智慧分類失敗。",
+            "categoryMenu": "分類操作",
+            "renameCategory": "重新命名分類…",
+            "renameCategoryTitle": "重新命名分類",
+            "namePlaceholder": "分類名稱",
+            "emptyName": "請輸入分類名稱",
+            "deleteCategory": "刪除分類",
+            "moveToCategory": "智慧分類",
+            "moveToUncategorized": "移至未分類"
         }
     },
     "windowControls": {
@@ -6437,7 +6457,9 @@
             "pinned": "已置頂",
             "queuePill": "{{blocked}} 個等你處理，{{done}} 個已完成",
             "mutedMark": "已靜音",
-            "asleep": "已休眠"
+            "asleep": "已休眠",
+            "grouping": "分組方式",
+            "groupBySmart": "智慧分類"
         },
         "scrub": {
             "label": "按時間和專案跳轉",
@@ -7127,6 +7149,12 @@
             "missing": "{{name}} 已不在{{computer}}上",
             "tooBig": "{{name}} 超過 1 MB，無法在這裡顯示",
             "failed": "無法從{{computer}}取得 {{name}}"
+        },
+        "smart": {
+            "classifyFailed": "無法分類工作階段：{{error}}",
+            "assignFailed": "無法將對話移至該分類：{{error}}",
+            "renameFailed": "無法重新命名分類：{{error}}",
+            "removeFailed": "無法刪除分類：{{error}}"
         }
     },
     "themePicker": {

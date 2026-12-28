@@ -1945,7 +1945,9 @@
       "addLabel": "Etiket Ekle",
       "noLabels": "Henüz etiket oluşturulmadı",
       "deleteLabelTitle": "Etiketi Sil",
-      "deleteLabelDesc": "Bu etiketi silmek istediğinizden emin misiniz? Bu etiketi kullanan konular artık onunla etiketlenmez."
+      "deleteLabelDesc": "Bu etiketi silmek istediğinizden emin misiniz? Bu etiketi kullanan konular artık onunla etiketlenmez.",
+      "sidebarSmart": "Akıllı",
+      "sidebarSmartDesc": "Konuya göre yapay zekâ gruplaması"
     },
     "network": {
       "title": "Ağ",
@@ -4198,6 +4200,24 @@
       "title": "Kalan kota",
       "pin": "Kenar çubuğunda göster",
       "unpin": "Kenar çubuğundan çıkar"
+    },
+    "smart": {
+      "title": "Akıllı kategoriler",
+      "reclassify": "Yeniden sınıflandır",
+      "reclassifyTip": "Tüm oturumları Araç Modeli ile yeniden grupla",
+      "classifying": "Sınıflandırılıyor…",
+      "uncategorized": "Kategorisiz",
+      "noToolModel": "Akıllı sınıflandırmayı etkinleştirmek için Ayarlar'dan bir Araç Modeli yapılandırın.",
+      "openSettings": "Ayarları Aç",
+      "failed": "Akıllı sınıflandırma başarısız oldu.",
+      "categoryMenu": "Kategori seçenekleri",
+      "renameCategory": "Kategoriyi yeniden adlandır…",
+      "renameCategoryTitle": "Kategoriyi yeniden adlandır",
+      "namePlaceholder": "Kategori adı",
+      "emptyName": "Bir kategori adı girin",
+      "deleteCategory": "Kategoriyi sil",
+      "moveToCategory": "Akıllı kategori",
+      "moveToUncategorized": "Kategorisiz bölümüne taşı"
     }
   },
   "windowControls": {
@@ -6477,7 +6497,9 @@
       "queuePill": "{{blocked}} sizi bekliyor, {{done}} bitti",
       "mutedMark": "Sessize alındı",
       "asleep": "Uyuyor",
-      "wsStyleTree": "Ağaç"
+      "wsStyleTree": "Ağaç",
+      "grouping": "Gruplama",
+      "groupBySmart": "Akıllı kategoriler"
     },
     "scrub": {
       "label": "Zaman ve projeye göre atla",
@@ -7197,6 +7219,12 @@
       "missing": "{{name}} artık {{computer}} üzerinde değil",
       "tooBig": "{{name}} 1 MB'den büyük, burada gösterilemez",
       "failed": "{{name}} {{computer}}'den alınamadı"
+    },
+    "smart": {
+      "classifyFailed": "Oturumlar sınıflandırılamadı: {{error}}",
+      "assignFailed": "Sohbet kategoriye taşınamadı: {{error}}",
+      "renameFailed": "Kategori yeniden adlandırılamadı: {{error}}",
+      "removeFailed": "Kategori silinemedi: {{error}}"
     }
   },
   "themePicker": {

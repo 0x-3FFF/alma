@@ -55,6 +55,7 @@ import (
 	"github.com/yetone/alma/server-go/internal/jsonx"
 	"github.com/yetone/alma/server-go/internal/lazyre"
 	"github.com/yetone/alma/server-go/internal/router"
+	"github.com/yetone/alma/server-go/internal/smartclassify"
 	"github.com/yetone/alma/server-go/internal/toolgroupsummary"
 )
 
@@ -118,6 +119,11 @@ type Service struct {
 	// StepSummaries persists and generates human-readable step group titles
 	// for Herdr chats (POST /api/herdr/step-summaries).
 	StepSummaries *toolgroupsummary.Service
+	// SmartCategories owns AI-driven semantic grouping for Herdr chats
+	// (GET/PUT /api/herdr/smart-categories, POST /api/herdr/smart-categories/classify).
+	SmartCategories *smartclassify.Service
+	// SmartCategoriesChanged broadcasts smart category state changes on /ws/herdr.
+	SmartCategoriesChanged func(ctx context.Context, state *jsonx.Object) error
 
 	chatStreamsMu sync.Mutex
 	chatStreams   map[*ChatStream]struct{}
@@ -155,6 +161,9 @@ func (s *Service) Register(r *router.Registry) {
 	r.Handle(http.MethodPost, "/api/herdr/put", Group, true, s.put) // G23: no herdr, Node idle (g23put.go)
 	if s.StepSummaries != nil {
 		r.Handle(http.MethodPost, "/api/herdr/step-summaries", Group, true, s.stepSummariesRoute)
+	}
+	if s.SmartCategories != nil {
+		s.SmartCategories.Register(r, Group, "/api/herdr/smart-categories")
 	}
 	if s.RPC != nil {
 		r.Handle(http.MethodPost, "/api/herdr/rpc", Group, true, s.rpc)
