@@ -692,8 +692,8 @@ func New(cfg Config) *Server {
 		s.TeamHost.ThreadEvent(frame) // G283: the members, while Node is idle
 		s.idleThreadHookEvent(frame)  // file-based thread.created/deleted while Node is idle
 	}
-	s.Threads.HiddenThread = s.lanes.Has       // after OnBroadcast: the orchestrator above hears a lane, no client does
-	s.Threads.LiveRooms = func() []string {    // a room's members think in their lanes: it has no turn of its own
+	s.Threads.HiddenThread = s.lanes.Has    // after OnBroadcast: the orchestrator above hears a lane, no client does
+	s.Threads.LiveRooms = func() []string { // a room's members think in their lanes: it has no turn of its own
 		if s.Bots == nil {
 			return nil
 		}
@@ -1839,7 +1839,7 @@ func New(cfg Config) *Server {
 			return true
 		}
 	}
-	ths.IdleGauge = s.idleGauge           // G23: g23_gauge.go
+	ths.IdleGauge = s.idleGauge // G23: g23_gauge.go
 	if s.ACP != nil {
 		ths.ACPLiveContext = s.ACP.LiveContextUsage
 	}
@@ -2439,7 +2439,12 @@ func New(cfg Config) *Server {
 	memRebuild.State = memReady.State
 	s.memories = &memories.Service{
 		DB: s.DB, Ready: memReady.Ready,
-		Embed:   embeddings.MemoryEmbedder(s.DB, s.Bridge.MemoryEmbed, s.localEmbed.Embed),
+		Embed: embeddings.MemoryEmbedder(s.DB, s.Bridge.MemoryEmbed, s.localEmbed.Embed),
+		Warm: func(ctx context.Context) {
+			if p, err := embeddings.Resolve(ctx, s.DB()); err == nil && p != nil && p.Type == "local" {
+				s.localEmbed.Warm(p.Model)
+			}
+		},
 		Rewrite: memories.QueryRewriter(s.DB, memGen),
 		Sleep:   s.MemSleep,
 		Rebuild: memRebuild,
