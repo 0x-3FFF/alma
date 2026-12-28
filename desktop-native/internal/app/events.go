@@ -796,7 +796,7 @@ type sentWatch struct {
 // It looks as soon as the socket is back, not at the next optimisticWatch: a
 // remote computer's tunnel changes from the relay to the direct route about a
 // second after it opens, and a question asked in that second sat there for 15
-// (postmortem 750). The phones do the same (postmortem 268).
+// (postmortem 751). The phones do the same (postmortem 268).
 func (a *App) watchOptimistic(w *sentWatch) {
 	ctx := a.ctxOrBg()
 	go func() {
