@@ -62,7 +62,7 @@ func TestCardsConfigSettingsPersistenceAndRelayIsolation(t *testing.T) {
 	}
 	var cfg cards.ShareConfigStatus
 	_ = json.Unmarshal(rGet.Body.Bytes(), &cfg)
-	if cfg.ShareServerURL != cards.DefaultShareServerURL || cfg.HasToken {
+	if cfg.ShareServerURL != "" || cfg.DefaultShareServerURL != cards.DefaultShareServerURL || cfg.HasToken {
 		t.Fatalf("default GET config = %+v", cfg)
 	}
 
@@ -105,7 +105,7 @@ func TestCardsConfigSettingsPersistenceAndRelayIsolation(t *testing.T) {
 		t.Fatalf("PUT clear: err=%v code=%d body=%s", err, rClear.Code, rClear.Body.String())
 	}
 	_ = json.Unmarshal(rClear.Body.Bytes(), &cfg)
-	if cfg.ShareServerURL != cards.DefaultShareServerURL || cfg.HasToken {
+	if cfg.ShareServerURL != "" || cfg.DefaultShareServerURL != cards.DefaultShareServerURL || cfg.HasToken {
 		t.Fatalf("after clear config = %+v", cfg)
 	}
 	u, tok = s.cardsShareConfig(context.Background())

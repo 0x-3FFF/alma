@@ -645,6 +645,7 @@ func TestPasscodeViewCountCurrentHashAndRefresh(t *testing.T) {
 }
 
 func TestConfigRoutesNeverLeakToken(t *testing.T) {
+	t.Setenv("ALMA_SHARE_SERVER_URL", "")
 	storedURL := ""
 	storedTok := ""
 	svc := &Service{
@@ -669,16 +670,25 @@ func TestConfigRoutesNeverLeakToken(t *testing.T) {
 	reg := router.New("")
 	svc.Register(reg)
 
-	// Default config.
+	// Default config returns empty shareServerUrl so clients know default is active.
 	r1, err := routetest.Do(t, reg, http.MethodGet, "/api/cards/config", "")
 	if err != nil || r1.Code != 200 {
 		t.Fatalf("GET config: err=%v code=%d", err, r1.Code)
 	}
 	var cfg ShareConfigStatus
 	_ = json.Unmarshal(r1.Body.Bytes(), &cfg)
-	if cfg.ShareServerURL != DefaultShareServerURL || cfg.DefaultShareServerURL != DefaultShareServerURL || cfg.HasToken {
+	if cfg.ShareServerURL != "" || cfg.DefaultShareServerURL != DefaultShareServerURL || cfg.HasToken {
 		t.Fatalf("default config = %+v", cfg)
 	}
+
+	// Env override matching DefaultShareServerURL also normalizes to "".
+	t.Setenv("ALMA_SHARE_SERVER_URL", DefaultShareServerURL+"/")
+	rEnvDef, _ := routetest.Do(t, reg, http.MethodGet, "/api/cards/config", "")
+	_ = json.Unmarshal(rEnvDef.Body.Bytes(), &cfg)
+	if cfg.ShareServerURL != "" {
+		t.Fatalf("default env config = %+v, want empty shareServerUrl", cfg)
+	}
+	t.Setenv("ALMA_SHARE_SERVER_URL", "")
 
 	// Invalid URL rejected with 400.
 	rBad, _ := routetest.Do(t, reg, http.MethodPut, "/api/cards/config", `{"shareServerUrl":"javascript:alert(1)"}`)
@@ -706,11 +716,16 @@ func TestConfigRoutesNeverLeakToken(t *testing.T) {
 		t.Fatalf("GET /api/cards/config leaked raw token: %s", r3.Body.String())
 	}
 
-	// Updating URL without shareToken preserves token.
+	// Updating URL to "" (or DefaultShareServerURL) resets to default while preserving token.
 	r4, _ := routetest.Do(t, reg, http.MethodPut, "/api/cards/config", `{"shareServerUrl":""}`)
 	_ = json.Unmarshal(r4.Body.Bytes(), &cfg)
-	if cfg.ShareServerURL != DefaultShareServerURL || !cfg.HasToken {
+	if cfg.ShareServerURL != "" || cfg.DefaultShareServerURL != DefaultShareServerURL || !cfg.HasToken {
 		t.Fatalf("reset URL config = %+v", cfg)
+	}
+	r4b, _ := routetest.Do(t, reg, http.MethodPut, "/api/cards/config", `{"shareServerUrl":"`+DefaultShareServerURL+`"}`)
+	_ = json.Unmarshal(r4b.Body.Bytes(), &cfg)
+	if cfg.ShareServerURL != "" || !cfg.HasToken {
+		t.Fatalf("default URL normalize config = %+v", cfg)
 	}
 
 	// Clearing token with clearToken=true clears it.

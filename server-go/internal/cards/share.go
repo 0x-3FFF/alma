@@ -184,8 +184,20 @@ func (s *Service) httpClient() *http.Client {
 	return &http.Client{Timeout: 60 * time.Second}
 }
 
-// GetConfig returns the effective share server URL and whether a custom share
-// API token is configured (never returning the raw secret token).
+func customConfigURL(cfgURL string) string {
+	u := strings.TrimRight(strings.TrimSpace(os.Getenv("ALMA_SHARE_SERVER_URL")), "/")
+	if u == "" {
+		u = strings.TrimRight(strings.TrimSpace(cfgURL), "/")
+	}
+	if u == DefaultShareServerURL {
+		return ""
+	}
+	return u
+}
+
+// GetConfig returns the active custom share server URL ("" when using the
+// default server) and whether a custom share API token is configured (never
+// returning the raw secret token).
 func (s *Service) GetConfig(ctx context.Context) (*ShareConfigStatus, error) {
 	var cfgURL string
 	var hasToken bool
@@ -200,15 +212,8 @@ func (s *Service) GetConfig(ctx context.Context) (*ShareConfigStatus, error) {
 		cfgURL, tok = s.ShareConfig(ctx)
 		hasToken = strings.TrimSpace(tok) != ""
 	}
-	effectiveURL := strings.TrimRight(strings.TrimSpace(os.Getenv("ALMA_SHARE_SERVER_URL")), "/")
-	if effectiveURL == "" {
-		effectiveURL = strings.TrimRight(strings.TrimSpace(cfgURL), "/")
-	}
-	if effectiveURL == "" {
-		effectiveURL = DefaultShareServerURL
-	}
 	return &ShareConfigStatus{
-		ShareServerURL:        effectiveURL,
+		ShareServerURL:        customConfigURL(cfgURL),
 		DefaultShareServerURL: DefaultShareServerURL,
 		HasToken:              hasToken,
 	}, nil
@@ -240,15 +245,8 @@ func (s *Service) UpdateConfig(ctx context.Context, upd ShareConfigUpdate) (*Sha
 	if err != nil {
 		return nil, err
 	}
-	effectiveURL := strings.TrimRight(strings.TrimSpace(os.Getenv("ALMA_SHARE_SERVER_URL")), "/")
-	if effectiveURL == "" {
-		effectiveURL = strings.TrimRight(strings.TrimSpace(cfgURL), "/")
-	}
-	if effectiveURL == "" {
-		effectiveURL = DefaultShareServerURL
-	}
 	return &ShareConfigStatus{
-		ShareServerURL:        effectiveURL,
+		ShareServerURL:        customConfigURL(cfgURL),
 		DefaultShareServerURL: DefaultShareServerURL,
 		HasToken:              hasToken,
 	}, nil
