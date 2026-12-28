@@ -181,7 +181,7 @@ func (a *App) hdsRenameDialog(c *ui.Context, p *theme.Palette, sel hdsSel, pd hd
 	}
 	msgDialog(c, p, "hds-rename", &s.renamePres, open, cancel, 400, func() {
 		g4DlgHeader(c, p, title, "")
-		ui.Column(c).Gap(6.5).Padding(6.5, 19.5).Children(func() {
+		ui.Column(c).Gap(6.5).Padding(sgStep6, sgStep16).Children(func() {
 			in := g3Input(c.Key("rename-in"), p, &s.renameText, placeholder)
 			if s.renamePres.entering {
 				in.Focus()
@@ -478,7 +478,7 @@ func (a *App) hdsNewWorkspaceDialog(c *ui.Context, p *theme.Palette, sel hdsSel)
 			return
 		}
 		g4DlgHeader(c, p, i18n.T("herdr.newWorkspace.title", "New workspace"), "")
-		ui.Column(c).Gap(11.375).Padding(6.5, 19.5).Children(func() {
+		ui.Column(c).Gap(11.375).Padding(sgStep6, sgStep16).Children(func() {
 			a.hdsNewWsMachines(c, p, st, sel.Host) // hds_machines.go
 			ui.Column(c).Gap(4.875).Children(func() {
 				label(i18n.T("herdr.newWorkspace.folder", "Folder"))
@@ -499,7 +499,7 @@ func (a *App) hdsNewWorkspaceDialog(c *ui.Context, p *theme.Palette, sel hdsSel)
 			}
 			if recent := hdsRecentFoldersOn(st.State().Snapshot, s.newWsMachine); len(recent) > 0 {
 				ui.Column(c).Gap(3.25).Children(func() {
-					g4Text(c, strings.ToUpper(i18n.T("herdr.newWorkspace.recent", "Recent")), 10.5, 14, 600, p.MutedForeground.Alpha(0.7)).LetterSpacing(1.05)
+					mgLabelText(c, p, i18n.T("herdr.newWorkspace.recent", "Recent"))
 					ui.Scroll(c.Key("recent")).MaxHeight(104).Children(func() {
 						for _, cwd := range recent {
 							cwd := cwd
@@ -508,8 +508,8 @@ func (a *App) hdsNewWorkspaceDialog(c *ui.Context, p *theme.Palette, sel hdsSel)
 								b.Background(rowHover(p))
 							}
 							b.Children(func() {
-								// 480 dialog − 2×19.5 padding − 2×6.5 row padding − check icon + gap.
-								ui.Text(c, hdsHeadEllipsis(c, herdr.ShortCwd(cwd), textXs, 480-39-13-18)).Grow(1).Shrink(1).MinWidth(0).Font(theme.FontMono).FontSize(textXs).LineHeight(lhXs).
+								// 480 dialog − its padding − 2×6.5 row padding − check icon + gap.
+								ui.Text(c, hdsHeadEllipsis(c, herdr.ShortCwd(cwd), textXs, 480-2*sgStep16-13-18)).Grow(1).Shrink(1).MinWidth(0).Font(theme.FontMono).FontSize(textXs).LineHeight(lhXs).
 									TextColor(p.Foreground).TextAlign(ui.Start).MaxLines(1).Ellipsis("…")
 								if s.newWsFolder == cwd {
 									ui.Icon(c, hdsICheck).Size(11.375, 11.375).TextColor(p.Primary)
