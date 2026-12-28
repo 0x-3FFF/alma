@@ -28427,7 +28427,8 @@ ${memoryList}`;
         const threadWithMessages = databaseService.getThreadWithMessages(threadId);
         if (savedUserMessageId && threadWithMessages) {
             // A message sent in an archived chat brings it back (by hand or
-            // auto-archived alike): metadata only, under the event below.
+            // auto-archived alike), and one marked Done is open again:
+            // metadata only, under the event below.
             const revive = revivePatch(threadWithMessages.metadata);
             if (revive) databaseService.updateThread(threadId, { metadata: revive }, { skipUpdatedAt: true });
             // Small metadata event only: the sidebar otherwise kept the old
