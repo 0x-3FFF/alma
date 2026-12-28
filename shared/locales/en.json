@@ -8458,18 +8458,18 @@
         "room": {
             "roleLead": "Lead",
             "roleReviewer": "Rev",
-            "addMember": "+ Member",
+            "members": "Members",
+            "addToRoom": "Add to room",
+            "removeMember": "Remove {{name}}",
             "modelOwn": "{{model}} · set on this bot",
             "modelRoom": "{{model}} · the room's model",
             "modelDefault": "{{model}} · default model",
-            "done": "Done",
             "resume": "Resume",
             "pause": "Pause",
             "pausedByUser": "Paused by user",
             "pausedReason": "Paused: {{reason}}",
             "hideGoal": "Hide Goal",
-            "showGoal": "Show Goal",
-            "manageMembers": "Manage members:"
+            "showGoal": "Show Goal"
         },
         "goal": {
             "title": "Goal: {{title}}",

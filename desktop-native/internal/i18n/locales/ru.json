@@ -8529,18 +8529,18 @@
         "room": {
             "roleLead": "Ведущий",
             "roleReviewer": "Ревью",
-            "addMember": "+ Участник",
+            "members": "Участники",
+            "addToRoom": "Добавить в комнату",
+            "removeMember": "Убрать {{name}}",
             "modelOwn": "{{model}} · задана для этого бота",
             "modelRoom": "{{model}} · модель комнаты",
             "modelDefault": "{{model}} · модель по умолчанию",
-            "done": "Готово",
             "resume": "Продолжить",
             "pause": "Пауза",
             "pausedByUser": "Приостановлено пользователем",
             "pausedReason": "На паузе: {{reason}}",
             "hideGoal": "Скрыть цель",
-            "showGoal": "Показать цель",
-            "manageMembers": "Управление участниками:"
+            "showGoal": "Показать цель"
         },
         "goal": {
             "title": "Цель: {{title}}",
