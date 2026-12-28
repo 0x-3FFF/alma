@@ -2428,8 +2428,10 @@ func New(cfg Config) *Server {
 					push := func(ctx context.Context, typ string, data any) error {
 						return s.Threads.Broadcast(ctx, typ, json.RawMessage(jsonx.Marshal(data)), nil)
 					}
-					notify := func(_ context.Context, threadID, messageID string) error {
-						s.replyNotify(threadID, messageID, "")
+					notify := func(ctx context.Context, threadID, messageID string) error {
+						if !cronops.Silent(ctx) {
+							s.replyNotify(threadID, messageID, "")
+						}
 						return nil
 					}
 					return ths.CronPost(ctx, threadID, text, meta, replyTo, cards, push, notify)

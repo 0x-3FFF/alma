@@ -275,6 +275,15 @@
             "unsupported": "{{model}} には Fast モードがありません"
         },
         "branchFailed": "ブランチを作成できませんでした",
+        "postBack": {
+            "send": "「{{title}}」に送る",
+            "sendPlain": "元の会話に送る",
+            "sent": "「{{title}}」に送りました",
+            "sentPlain": "元の会話に送りました",
+            "busy": "会話が処理中です。少し待ってからもう一度お試しください",
+            "gone": "会話は削除されています",
+            "failed": "返信を送れませんでした"
+        },
         "forkCommand": {
             "description": "最新のメッセージまでをコピーした新しいチャットに分岐します"
         },

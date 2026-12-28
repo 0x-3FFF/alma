@@ -273,6 +273,15 @@
       "unsupported": "{{model}} Fast modu yok"
     },
     "branchFailed": "Branch oluşturulamıyor",
+    "postBack": {
+      "send": "“{{title}}” sohbetine gönder",
+      "sendPlain": "Ait olduğu sohbete gönder",
+      "sent": "“{{title}}” sohbetine gönderildi",
+      "sentPlain": "Ait olduğu sohbete gönderildi",
+      "busy": "Sohbet meşgul, birazdan yeniden deneyin",
+      "gone": "Sohbet silinmiş",
+      "failed": "Yanıt gönderilemedi"
+    },
     "forkCommand": {
       "description": "Son mesajından yeni chat fork et"
     },

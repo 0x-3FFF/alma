@@ -275,6 +275,15 @@
             "unsupported": "{{model}} 没有 Fast 模式"
         },
         "branchFailed": "无法创建分支",
+        "postBack": {
+            "send": "发到「{{title}}」",
+            "sendPlain": "发到目标会话",
+            "sent": "已发到「{{title}}」",
+            "sentPlain": "已发到目标会话",
+            "busy": "目标会话正忙，请稍后再试",
+            "gone": "目标会话已被删除",
+            "failed": "没能发送这条回复"
+        },
         "forkCommand": {
             "description": "从最新一条消息分出一个新对话，原对话不变"
         },

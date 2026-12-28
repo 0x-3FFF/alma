@@ -275,6 +275,15 @@
             "unsupported": "{{model}} has no Fast mode"
         },
         "branchFailed": "Couldn't create the branch",
+        "postBack": {
+            "send": "Send to “{{title}}”",
+            "sendPlain": "Send to its conversation",
+            "sent": "Sent to “{{title}}”",
+            "sentPlain": "Sent to its conversation",
+            "busy": "The conversation is busy, try again in a moment",
+            "gone": "The conversation was deleted",
+            "failed": "Couldn’t send the reply"
+        },
         "forkCommand": {
             "description": "Fork this chat into a new one from its latest message"
         },

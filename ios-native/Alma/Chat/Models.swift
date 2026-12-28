@@ -62,6 +62,8 @@ private struct ChatThreadFields: Sendable, Equatable {
     /// Persisted parent Lead thread (`metadata.leadParentId`), used to nest
     /// Lead child threads under their main conversation and cascade done/archived.
     var leadParentId: String?
+    /// The conversation a routine's run belongs to (`metadata.cronFor`).
+    var cronFor: String?
 
     init?(_ json: JSONValue) {
         guard let id = json["id"]?.string else { return nil }
@@ -104,6 +106,11 @@ private struct ChatThreadFields: Sendable, Equatable {
             leadParentId = lp
         } else {
             leadParentId = nil
+        }
+        if json["metadata"]?["isCron"]?.truthy == true, let to = json["metadata"]?["cronFor"]?.string, !to.isEmpty, to != id {
+            cronFor = to
+        } else {
+            cronFor = nil
         }
     }
 }
@@ -169,6 +176,7 @@ struct ChatThread: Identifiable, Sendable, Equatable {
     var readAt: Date? { _read { yield box.fields.readAt } }
     var threadGroup: ThreadGroup? { _read { yield box.fields.threadGroup } }
     var leadParentId: String? { _read { yield box.fields.leadParentId } }
+    var cronFor: String? { _read { yield box.fields.cronFor } }
     var title: String { _read { yield box.fields.title } _modify { yield &own.title } }
     var model: String? { _read { yield box.fields.model } _modify { yield &own.model } }
     var reasoningEffort: String? { _read { yield box.fields.reasoningEffort } _modify { yield &own.reasoningEffort } }

@@ -583,6 +583,7 @@ func (a *App) msgHoverActions(c *ui.Context, p *theme.Palette, ts *threadState, 
 		// n3a_reactions.go
 		a.n3aReactButton(c, p, m, btn)
 		a.ux24ReplyButton(c, p, ts, m, btn) // ux24_reply.go
+		a.cronPostBackButton(c, p, ts, m, btn) // cron_postback.go
 		a.w4CopyButton(c, p, btn, m)        // w4_text.go: completion text; hidden when empty
 		a.msgReadAloud(c, p, btn, m)
 		a.ltButton(c, p, btn) // lt_live.go: Original → Bilingual → Translation

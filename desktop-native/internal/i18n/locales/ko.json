@@ -275,6 +275,15 @@
             "unsupported": "{{model}} 모델에는 Fast 모드가 없어요"
         },
         "branchFailed": "브랜치를 만들지 못했어요",
+        "postBack": {
+            "send": "“{{title}}”(으)로 보내기",
+            "sendPlain": "원래 대화로 보내기",
+            "sent": "“{{title}}”(으)로 보냈어요",
+            "sentPlain": "원래 대화로 보냈어요",
+            "busy": "대화가 진행 중이에요. 잠시 후 다시 시도해 주세요",
+            "gone": "대화가 삭제되었어요",
+            "failed": "답변을 보내지 못했어요"
+        },
         "forkCommand": {
             "description": "최신 메시지에서 이 채팅을 새 채팅으로 분기해요"
         },

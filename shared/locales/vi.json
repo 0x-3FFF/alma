@@ -273,6 +273,15 @@
             "unsupported": "{{model}} không có chế độ Fast"
         },
         "branchFailed": "Không thể tạo nhánh",
+        "postBack": {
+            "send": "Gửi tới “{{title}}”",
+            "sendPlain": "Gửi tới cuộc trò chuyện gốc",
+            "sent": "Đã gửi tới “{{title}}”",
+            "sentPlain": "Đã gửi tới cuộc trò chuyện gốc",
+            "busy": "Cuộc trò chuyện đang bận, hãy thử lại sau giây lát",
+            "gone": "Cuộc trò chuyện đã bị xóa",
+            "failed": "Không gửi được câu trả lời"
+        },
         "forkCommand": {
             "description": "Tách cuộc trò chuyện này thành cuộc trò chuyện mới từ tin nhắn mới nhất"
         },

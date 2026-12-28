@@ -224,6 +224,7 @@ type App struct {
 	msgFlash           string // the menu row showing its success state
 	msgFlashUntil      time.Time
 	msgBranching       bool
+	cronPosting        map[string]bool // replies on their way to a routine's conversation (cron_postback.go)
 	copiedMsg          string
 	copiedUntil        time.Time
 	modelMenuH         float32
