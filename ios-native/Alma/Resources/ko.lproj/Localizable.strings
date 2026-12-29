@@ -2623,3 +2623,6 @@
 "The conversation was deleted" = "대화가 삭제되었어요";
 "Couldn't send the reply" = "답변을 보내지 못했어요";
 "Sending…" = "보내는 중…";
+"Tools ask before they run" = "도구를 실행하기 전에 묻습니다";
+"Only dangerous commands ask" = "위험한 명령만 묻습니다";
+"Nothing asks in this chat" = "이 대화에서는 묻지 않습니다";
