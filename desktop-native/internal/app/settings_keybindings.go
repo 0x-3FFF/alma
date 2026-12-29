@@ -217,10 +217,9 @@ func (a *App) kbSResetAll() {
 
 type kbSFieldKey struct{}
 
-// kbSRow is one shortcut as a group row: its name (with a Custom badge
-// when changed) and description on the left, a destructive "Conflicts
-// with …" under them when another action has the same keys; Reset (when
-// changed), the read-only field and Clear (when set) on the right.
+// kbSAnchor is where a search for a shortcut lands: its row.
+func kbSAnchor(id string) string { return "settings-kb-" + id }
+
 // The shortcut field: its least width, and the padding either side of its
 // text.
 const (
@@ -352,7 +351,7 @@ func (a *App) kbSRow(c *ui.Context, p *theme.Palette, st *kbSState, k kbSConfig,
 			})
 		})
 	}
-	sRowOf(c, p, spec)
+	a2Mark(c, p, kbSAnchor(k.id), sRowOf(c, p, spec))
 }
 
 // kbSSet is handleKeybindingUpdate: settings.keybindings[id] = v in the
