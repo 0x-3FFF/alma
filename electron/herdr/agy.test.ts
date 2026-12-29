@@ -964,3 +964,88 @@ describe("agy's transcript_full.jsonl truncation recovery", () => {
         expect(toolItem?.tool?.result).toBe('full-tool-stdout-value');
     });
 });
+
+describe("agy's pictures", () => {
+    const chat = () => {
+        const root = tmp();
+        const logs = path.join(root, 'brain', 'chat', '.system_generated', 'logs');
+        const uploads = path.join(root, 'brain', 'chat', '.user_uploaded');
+        fs.mkdirSync(logs, { recursive: true });
+        fs.mkdirSync(uploads);
+        const a = path.join(uploads, 'a.jpg');
+        fs.writeFileSync(a, 'jpeg a');
+        const images = new HerdrImageStore(path.join(root, 'images'));
+        const send = (text: string, ...uris: string[]) =>
+            step(0, 'USER_INPUT', { content: `<USER_REQUEST>\n${text}\n</USER_REQUEST>`, media: uris.map(uri => ({ mime_type: 'image/jpeg', uri })) }) + '\n';
+        return { root, logs, uploads, a, images, send, t: new HerdrTranscript(path.join(logs, 'transcript.jsonl'), images, false, 'agy') };
+    };
+
+    it('shows a message that is only a picture, and stores the picture', () => {
+        const { t, a, images, send } = chat();
+        fs.writeFileSync(t.path, send('', a));
+        const items = t.readBefore(-1, 10).items;
+        expect(items).toMatchObject([{ kind: 'user', text: '', images: [{ media_type: 'image/jpeg' }] }]);
+        expect(fs.readFileSync(images.file(path.basename(items[0].images![0].url))!, 'utf8')).toBe('jpeg a');
+        expect(new HerdrTranscript(t.path, null, false, 'agy').readBefore(-1, 10).items).toEqual([]);
+    });
+
+    it("reads no file outside the conversation's own uploads", () => {
+        const { t, root, uploads, send } = chat();
+        const outside = path.join(root, 'secret.jpg');
+        fs.writeFileSync(outside, 'secret');
+        const link = path.join(uploads, 'link.jpg');
+        fs.symlinkSync(outside, link);
+        const big = path.join(uploads, 'big.jpg');
+        fs.writeFileSync(big, 'x');
+        fs.truncateSync(big, 50 * 1024 * 1024 + 1);
+        const folder = path.join(uploads, 'folder.jpg');
+        fs.mkdirSync(folder);
+        const empty = path.join(uploads, 'empty.jpg');
+        fs.writeFileSync(empty, '');
+        for (const uri of [outside, empty, `${uploads}/../../../secret.jpg`, link, big, folder, 'a.jpg', path.join(uploads, 'gone.jpg')]) {
+            expect(t.parse(Buffer.from(send('', uri)), null), uri).toEqual([]);
+        }
+        fs.rmSync(uploads, { recursive: true });
+        fs.symlinkSync(root, uploads);
+        expect(t.parse(Buffer.from(send('', path.join(uploads, 'secret.jpg'))), null)).toEqual([]);
+    });
+
+    it('reads no picture without the path of the transcript', () => {
+        const { a, uploads, images, send } = chat();
+        const cwd = process.cwd();
+        process.chdir(path.dirname(uploads));
+        try {
+            for (const file of ['', 'transcript.jsonl', '.system_generated/logs/transcript.jsonl']) {
+                expect(new HerdrTranscript(file, images, false, 'agy').parse(Buffer.from(send('', a)), null), file).toEqual([]);
+            }
+        } finally {
+            process.chdir(cwd);
+        }
+    });
+
+    it('leaves a picture out only for a path in the text the clients draw', () => {
+        const { t, root, a, send } = chat();
+        const shot = path.join(root, 'shot.png');
+        const heic = path.join(root, 'shot.heic');
+        const spaced = path.join(root, 'my pictures', 'shot.png');
+        const sent = path.join(root, 'my data', 'herdr', 'uploads', 'shot.png');
+        for (const f of [shot, heic, spaced, sent]) {
+            fs.mkdirSync(path.dirname(f), { recursive: true });
+            fs.writeFileSync(f, 'x');
+        }
+        const pdf = send(shot, a).replace('"media":[', '"media":[{"mime_type":"application/pdf","uri":"/a.pdf"},');
+        const count = (line: string) => t.parse(Buffer.from(line), null)[0].images?.length ?? 0;
+        for (const line of [send(shot, a), pdf, send(heic, a), send(`"${sent}" look`, a)]) expect(count(line), line).toBe(0);
+        for (const text of [`"${spaced}" look`, `file://${shot}`, `https://host${shot}`, `rel${shot}`]) expect(count(send(text, a)), text).toBe(1);
+    });
+
+    it('keeps the pictures of a step upgraded to its whole text', () => {
+        const { t, logs, a, send } = chat();
+        fs.writeFileSync(t.path, send('long\n<truncated 900 bytes>', a));
+        const { items, offset } = t.readFrom(0, new Map());
+        expect(items[0].images).toHaveLength(1);
+        fs.writeFileSync(path.join(logs, 'transcript_full.jsonl'), send('long and whole', a));
+        const { upgraded } = t.agyUpgradePending(t.agyPendingIn(0, offset), null);
+        expect(upgraded).toMatchObject([{ text: 'long and whole', images: [{ media_type: 'image/jpeg' }] }]);
+    });
+});

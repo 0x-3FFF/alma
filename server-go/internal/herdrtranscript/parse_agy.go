@@ -49,13 +49,16 @@ var (
 	reAgyHeadAt      = re(`"created_at"\s*:\s*"([^"\\]*)"`)
 	reAgyFirstStep   = re(`^\s*\{\s*"step_index"\s*:\s*(\d+)`)
 	reAgyTruncMarker = lazyre.New(`<truncated \d+ bytes>`)
+	// A picture's path in a message, as the clients find it: one the composer
+	// uploaded, in quotes, or any bare one.
+	reAgyImagePath = lazyre.New(`(?i)"([^"\n]*[\\/]herdr[\\/]uploads[\\/][^"\n]*\.(?:png|jpe?g|gif|webp|heic))"|(?:^|[^A-Za-z0-9_./~\\-])((?:[a-z]:)?[\\/][^\\/` + jsWS + `\x{60})\]"'<>，。；、！？）」》][^` + jsWS + `\x{60})\]"'<>，。；、！？）」》]*\.(?:png|jpe?g|gif|webp|heic))`)
 )
 
 // ParseAgy is parseAgy without the file: the items of agy's lines, for
 // agy's own history (no cut, no whole copies).
 func ParseAgy(buf []byte, tools map[string]*Item) (items []*Item, err error) {
 	defer guard(&err)
-	return parseAgy(buf, tools, nil, nil, nil), nil
+	return parseAgy(buf, tools, nil, nil, nil, nil), nil
 }
 
 // parseAgy reads agy's steps. The user's turns are USER_INPUT steps, the
@@ -65,15 +68,16 @@ func ParseAgy(buf []byte, tools map[string]*Item) (items []*Item, err error) {
 // waiting for one. SYSTEM_MESSAGE steps and CHECKPOINT steps (the
 // compaction summary) are not shown as talk. A line a later line started
 // again from (a rewind) is dropped, and cut knows those the rest of the
-// file left behind; full is the step whole, for one agy cut short.
-func parseAgy(buf []byte, tools map[string]*Item, cut func(at int, step float64) bool, full func(e any) any, onMiss func(at int, raw []byte, e any, toolItem *Item)) []*Item {
-	return parseAgySpan(memSpan(buf), tools, cut, full, onMiss)
+// file left behind; full is the step whole, for one agy cut short; images
+// is the pictures of a USER_INPUT step.
+func parseAgy(buf []byte, tools map[string]*Item, cut func(at int, step float64) bool, full func(e any) any, onMiss func(at int, raw []byte, e any, toolItem *Item), images func(e any, text string) []Image) []*Item {
+	return parseAgySpan(memSpan(buf), tools, cut, full, onMiss, images)
 }
 
 // parseAgySpan is parseAgy of what src reads, in two passes: the steps
 // first, for the lines a later one started again from, then the lines
 // kept. The caller checks src.err.
-func parseAgySpan(src *span, tools map[string]*Item, cut func(at int, step float64) bool, full func(e any) any, onMiss func(at int, raw []byte, e any, toolItem *Item)) []*Item {
+func parseAgySpan(src *span, tools map[string]*Item, cut func(at int, step float64) bool, full func(e any) any, onMiss func(at int, raw []byte, e any, toolItem *Item), images func(e any, text string) []Image) []*Item {
 	out := []*Item{}
 	local := map[string]*Item{}
 	var order []string
@@ -160,8 +164,13 @@ func parseAgySpan(src *span, tools map[string]*Item, cut func(at int, step float
 			if unresolved && onMiss != nil {
 				onMiss(s.at, rawLine, e, nil)
 			}
-			if text := AgyUserText(nz(get(e, "content"), "")); text != "" {
-				out = append(out, &Item{ID: id, Kind: "user", Time: when, Text: text})
+			text := AgyUserText(nz(get(e, "content"), ""))
+			var pics []Image
+			if images != nil {
+				pics = images(e, text)
+			}
+			if text != "" || len(pics) > 0 {
+				out = append(out, &Item{ID: id, Kind: "user", Time: when, Text: text, Images: pics})
 			}
 		case "PLANNER_RESPONSE":
 			if unresolved && onMiss != nil {
@@ -821,7 +830,7 @@ func (t *Transcript) AgyUpgradePending(pending []AgyPendingFull, tools map[strin
 			continue
 		}
 		line := []byte(jsonx.MarshalString(full) + "\n")
-		items := parseAgy(line, nil, nil, nil, nil)
+		items := parseAgy(line, nil, nil, nil, nil, t.agyImages)
 		for _, it := range items {
 			if it.Tool != nil && tools != nil {
 				if prev := tools[it.Tool.ID()]; prev != nil && prev.Tool != nil && prev.Tool.Done() {
@@ -921,6 +930,65 @@ func AgyUserText(raw string) string {
 	t = reAgyMeta.ReplaceAllLiteralString(t, "")
 	t = strings.ReplaceAll(t, "</USER_REQUEST>", "")
 	return trim(stripPlainMark(t))
+}
+
+// agyImages is the pictures sent with a USER_INPUT step, which agy keeps as
+// files and names in `media`. agy also keeps a copy of a picture the text
+// gives the path of (as Alma's composer sends one); the clients draw that
+// one from the text, so it is not given again.
+func (t *Transcript) agyImages(e any, text string) []Image {
+	media, _ := get(e, "media").([]any)
+	type pic struct{ uri, mt string }
+	var pics []pic
+	for _, m := range media {
+		mt, _ := get(m, "mime_type").(string)
+		if uri, _ := get(m, "uri").(string); uri != "" && imageExt[mt] != "" {
+			pics = append(pics, pic{uri, mt})
+		}
+	}
+	if t.Images == nil || len(pics) == 0 {
+		return nil
+	}
+	named := map[string]bool{}
+	for _, m := range reAgyImagePath.FindAllStringSubmatch(text, -1) {
+		p := m[1] + m[2]
+		if st, err := os.Stat(p); err == nil && st.Mode().IsRegular() {
+			named[p] = true
+		}
+	}
+	if len(named) >= len(pics) {
+		return nil
+	}
+	var out []Image
+	for _, p := range pics {
+		if img := t.Images.imageRaw(readAgyUpload(t.Path, p.uri), p.mt); img != nil {
+			out = append(out, *img)
+		}
+	}
+	return out
+}
+
+// readAgyUpload is the file at uri, when it really is in the
+// `.user_uploaded` folder of the transcript's own conversation
+// (brain/<id>/.system_generated/logs/transcript.jsonl); nil for any other.
+func readAgyUpload(transcript, uri string) []byte {
+	if !filepath.IsAbs(transcript) || !filepath.IsAbs(uri) {
+		return nil
+	}
+	dir, err := filepath.EvalSymlinks(filepath.Dir(filepath.Dir(filepath.Dir(transcript))))
+	if err != nil {
+		return nil
+	}
+	file, err := filepath.EvalSymlinks(uri)
+	if err != nil || filepath.Dir(file) != filepath.Join(dir, ".user_uploaded") {
+		return nil
+	}
+	st, err := os.Stat(file)
+	if err != nil || !st.Mode().IsRegular() || st.Size() <= 0 || st.Size() > maxBlobImageBytes {
+		return nil
+	}
+	raw, _ := os.ReadFile(file)
+	return raw
 }
 
 // agyResult is a tool result without the "Created At: … / Completed At: …"
@@ -1392,7 +1460,7 @@ func (t *Transcript) agyHead() ([]*Item, error) {
 	if len(lines) == 0 {
 		return nil, nil
 	}
-	return parseAgy(lines, nil, nil, nil, nil), nil
+	return parseAgy(lines, nil, nil, nil, nil, nil), nil
 }
 
 // agyTrim is the last lines of buf (read from start) that hold at least

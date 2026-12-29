@@ -1745,6 +1745,14 @@
    "file": "claude-sent.jsonl",
    "end": -1,
    "want": 400
+  },
+  {
+   "name": "agy/media/before",
+   "op": "before",
+   "file": "agy/media/.system_generated/logs/transcript.jsonl",
+   "format": "agy",
+   "end": -1,
+   "want": 400
   }
  ]
 }

@@ -666,7 +666,9 @@ export class HerdrTranscript {
                 }
                 continue;
             }
-            const items = parseAgy(Buffer.from(JSON.stringify(full) + '\n', 'utf8'), null);
+            const items = parseAgy(Buffer.from(JSON.stringify(full) + '\n', 'utf8'), null, undefined, undefined, undefined, (e, text) =>
+                this.agyImages(e, text)
+            );
             for (const it of items) {
                 if (it.tool && tools) {
                     const prev = tools.get(it.tool.id);
@@ -682,6 +684,37 @@ export class HerdrTranscript {
             }
         }
         return { upgraded, remaining };
+    }
+
+    /**
+     * The pictures sent with a USER_INPUT step, which agy keeps as files and
+     * names in `media`. agy also keeps a copy of a picture the text gives the
+     * path of (as Alma's composer sends one); the clients draw that one from
+     * the text, so it is not given again.
+     */
+    private agyImages(e: AgyStep, text: string): HerdrChatImage[] {
+        const pics: { uri: string; type: string }[] = [];
+        for (const m of Array.isArray(e.media) ? e.media : []) {
+            if (m?.uri && typeof m.uri === 'string' && typeof m.mime_type === 'string' && IMAGE_EXT[m.mime_type]) pics.push({ uri: m.uri, type: m.mime_type });
+        }
+        if (!this.images || pics.length === 0) return [];
+        const named = new Set<string>();
+        for (const m of text.matchAll(RE_AGY_IMAGE_PATH)) {
+            const p = m[1] ?? m[2];
+            try {
+                if (fs.statSync(p).isFile()) named.add(p);
+            } catch {
+                // not a file here: the clients can't draw it either
+            }
+        }
+        if (named.size >= pics.length) return [];
+        const out: HerdrChatImage[] = [];
+        for (const { uri, type } of pics) {
+            const raw = readAgyUpload(this.path, uri);
+            const name = raw && this.images.putRaw(raw, type);
+            if (name) out.push({ url: HERDR_IMAGE_PREFIX + name, media_type: type });
+        }
+        return out;
     }
 
     private agyNotePending(offset: number, raw: Buffer, e: AgyStep, toolItem?: HerdrChatItem): void {
@@ -720,7 +753,8 @@ export class HerdrTranscript {
                 tools,
                 base >= 0 ? this.agyCut(base) : undefined,
                 e => agyFullStep(this.path, e),
-                base >= 0 ? (rel, raw, e, toolItem) => this.agyNotePending(base + rel, raw, e, toolItem) : undefined
+                base >= 0 ? (rel, raw, e, toolItem) => this.agyNotePending(base + rel, raw, e, toolItem) : undefined,
+                (e, text) => this.agyImages(e, text)
             );
         const out: HerdrChatItem[] = [];
         const local = new Map<string, HerdrChatItem>();
@@ -2628,6 +2662,8 @@ interface AgyStep {
     thinking?: string;
     error?: string;
     tool_calls?: { name?: string; args?: Record<string, unknown> }[];
+    /** USER_INPUT: the pictures sent with it, as files under the conversation's `.user_uploaded`. */
+    media?: { mime_type?: string; uri?: string }[];
     /** The fields this compact line cut short; transcript_full.jsonl has the step whole. */
     truncated_fields?: unknown;
 }
@@ -2658,7 +2694,8 @@ export function parseAgy(
     tools: Map<string, HerdrChatItem> | null,
     cut?: (at: number, step: number) => boolean,
     full?: (e: AgyStep) => AgyStep | null,
-    onMiss?: (at: number, raw: Buffer, e: AgyStep, toolItem?: HerdrChatItem) => void
+    onMiss?: (at: number, raw: Buffer, e: AgyStep, toolItem?: HerdrChatItem) => void,
+    imagesOf?: (e: AgyStep, text: string) => HerdrChatImage[]
 ): HerdrChatItem[] {
     const out: HerdrChatItem[] = [];
     const local = new Map<string, HerdrChatItem>();
@@ -2711,7 +2748,8 @@ export function parseAgy(
             case 'USER_INPUT': {
                 if (unresolved && onMiss) onMiss(steps[i].at, line, e);
                 const text = agyUserText(e.content ?? '');
-                if (text) out.push({ id, kind: 'user', time, text });
+                const images = imagesOf?.(e, text) ?? [];
+                if (text || images.length) out.push({ id, kind: 'user', time, text, images: images.length ? images : undefined });
                 break;
             }
             case 'PLANNER_RESPONSE': {
@@ -3054,6 +3092,28 @@ export function agyUserText(raw: string): string {
     t = t.replace(/<(ADDITIONAL_METADATA|USER_SETTINGS_CHANGE)>[\s\S]*?(<\/\1>|$)/g, '');
     t = t.replace(/<\/USER_REQUEST>/g, '');
     return t.trim();
+}
+
+/** A picture's path in a message, as the clients find it: one the composer uploaded, in quotes, or any bare one. */
+const RE_AGY_IMAGE_PATH =
+    /"([^"\n]*[\\/]herdr[\\/]uploads[\\/][^"\n]*\.(?:png|jpe?g|gif|webp|heic))"|(?:^|[^A-Za-z0-9_./~\\-])((?:[a-z]:)?[\\/][^\\/\s`)\]"'<>，。；、！？）」》][^\s`)\]"'<>，。；、！？）」》]*\.(?:png|jpe?g|gif|webp|heic))/gi;
+
+/**
+ * The file at `uri`, when it really is in the `.user_uploaded` folder of the
+ * transcript's own conversation
+ * (`brain/<id>/.system_generated/logs/transcript.jsonl`); null for any other.
+ */
+function readAgyUpload(transcript: string, uri: string): Buffer | null {
+    if (!path.isAbsolute(transcript) || !path.isAbsolute(uri)) return null;
+    try {
+        const dir = fs.realpathSync(path.dirname(path.dirname(path.dirname(transcript))));
+        const file = fs.realpathSync(uri);
+        if (path.dirname(file) !== path.join(dir, '.user_uploaded')) return null;
+        const st = fs.statSync(file);
+        return st.isFile() && st.size > 0 && st.size <= MAX_BLOB_IMAGE_BYTES ? fs.readFileSync(file) : null;
+    } catch {
+        return null;
+    }
 }
 
 /** A tool result without the "Created At: … / Completed At: …" lines agy puts first. */
