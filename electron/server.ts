@@ -616,6 +616,7 @@ import { goToolAnalysisOn, useGoToolAnalysis } from './go-tool-analysis';
 import { goTitleOn, scheduleTitleInGo, useGoTitle } from './go-title';
 import { generateSlugInGo, useGoSlug } from './go-slug';
 import { createSnapshotInGo, useGoSnapshot } from './go-snapshot';
+import { notModified, rangeStands, validatorHeaders } from './file-validators';
 import { folderAnswers, silentFolderText } from './folder-answers';
 import { goBridgeFetch, useGoCallFrame } from './go-call-frame';
 import { NotifyingMap, logPluginGate, pluginsInTurn } from './go-turn-entry';
@@ -40234,7 +40235,8 @@ ${memoryList}`;
                     const tmpPath = path.join(os.tmpdir(), tmpName);
                     await fs.promises.writeFile(tmpPath, bytes);
                     res.on('finish', () => fs.promises.unlink(tmpPath).catch(() => {}));
-                    return this.serveFileBytes(req, res, tmpPath, filePath);
+                    // The copy here is a moment old: its time says nothing about the file.
+                    return this.serveFileBytes(req, res, tmpPath, filePath, false);
                 } catch (remoteError: any) {
                     if (remoteError?.code === 'ENOENT') return res.status(404).json({ error: 'File not found' });
                     if (remoteError?.code === 'EISDIR') return res.status(400).json({ error: 'Path is a directory' });
@@ -40371,7 +40373,7 @@ ${memoryList}`;
     }
 
     /** Stream a file's bytes with the right content-type and Range support (shared by workspace + absolute-path routes). */
-    private serveFileBytes(req: express.Request, res: express.Response, fullPath: string, namePath: string) {
+    private serveFileBytes(req: express.Request, res: express.Response, fullPath: string, namePath: string, dated = true) {
         const ext = path.extname(namePath).toLowerCase();
         const mimeTypes: Record<string, string> = {
             // Images
@@ -40414,11 +40416,19 @@ ${memoryList}`;
             return;
         }
         const fileSize = stat.size;
+        const facts = dated ? fs.statSync(fullPath, { bigint: true }) : undefined;
+        if (facts) {
+            for (const [name, value] of Object.entries(validatorHeaders(facts))) res.setHeader(name, value);
+            if (notModified(req.headers, facts)) {
+                res.status(304).end();
+                return;
+            }
+        }
 
         // Support Range requests for PDF.js and media streaming
         res.setHeader('Accept-Ranges', 'bytes');
 
-        const range = req.headers.range;
+        const range = !facts || rangeStands(req.headers, facts) ? req.headers.range : undefined;
         if (range) {
             const parts = range.replace(/bytes=/, '').split('-');
             const start = parseInt(parts[0], 10);
