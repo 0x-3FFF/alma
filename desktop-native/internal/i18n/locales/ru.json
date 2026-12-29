@@ -1166,6 +1166,7 @@
         },
         "generalGroups": {
             "models": "Модели",
+            "permissions": "Разрешения инструментов",
             "behavior": "Поведение",
             "system": "Система"
         },

@@ -62,10 +62,9 @@ Each chat has its own **permission mode**, under **More** (⋯) in the composer,
 
 A chat in one of the last two shows the mode next to **More**; click it to switch back.
 
-For every chat at once, in **Settings** → **General**:
+For every chat at once, in **Settings** → **General** → **Tool permissions**:
 
-- **Default permission mode** applies to every chat you haven't picked a mode for; it's in the phone's settings too. A chat with its own mode keeps it.
-- **Auto-approve all tool requests** runs everything without asking.
+- **Default permission mode** applies to every chat you haven't picked a mode for; it's in the phone's settings too. A chat with its own mode keeps it. With **Full access**, everything runs without asking.
 - **Ask only for high-risk commands** skips the prompt when the Tool Model rates a command low or medium risk.
 
 ## Web Search Engine

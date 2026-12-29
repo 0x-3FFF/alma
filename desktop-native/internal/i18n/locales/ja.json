@@ -1259,6 +1259,7 @@
         },
         "generalGroups": {
             "models": "モデル",
+            "permissions": "ツールの権限",
             "behavior": "動作",
             "system": "システム"
         },

@@ -1152,6 +1152,7 @@
         },
         "generalGroups": {
             "models": "模型",
+            "permissions": "工具權限",
             "behavior": "行為",
             "system": "系統"
         },

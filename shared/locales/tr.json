@@ -1158,6 +1158,7 @@
     },
     "generalGroups": {
       "models": "Modeller",
+      "permissions": "Araç izinleri",
       "behavior": "Davranış",
       "system": "Sistem"
     },

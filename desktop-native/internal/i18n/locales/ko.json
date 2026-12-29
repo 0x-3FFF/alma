@@ -1160,6 +1160,7 @@
         },
         "generalGroups": {
             "models": "모델",
+            "permissions": "도구 권한",
             "behavior": "동작",
             "system": "시스템"
         },
