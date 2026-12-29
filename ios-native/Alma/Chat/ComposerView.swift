@@ -745,7 +745,7 @@ struct ComposerView: View {
         .background {
             HoldToTalkPanelAnchor(active: hold != nil, aim: holdAim, sending: hold == .sending, polishing: holdPolishing,
                                   settledWords: holdSettled, dictation: dictation,
-                                  onCancel: { endHold(.cancel) }, onEdit: editHold, onPolish: polishHold,
+                                  onCancel: { hold == .sending ? stopWaiting() : endHold(.cancel) }, onEdit: editHold, onPolish: polishHold,
                                   onSkipPolish: { placePolished(nil) })
         }
         .composerGlassPiece(RoundedRectangle(cornerRadius: barRadius, style: .continuous),
@@ -1533,6 +1533,15 @@ struct ComposerView: View {
             dictation.cancel()
             hold = nil
         }
+    }
+
+    /// The panel's Cancel after letting go, while the computer works the
+    /// words out: they are dropped, nothing sent.
+    private func stopWaiting() {
+        guard hold == .sending, !holdPolishing else { return }
+        Haptics.selection()
+        dictation.cancel()
+        hold = nil
     }
 
     /// The card's Edit, pressed while the field is still held: listening
