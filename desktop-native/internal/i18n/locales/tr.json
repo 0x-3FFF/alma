@@ -2044,6 +2044,14 @@
     },
     "mobileRelay": {
       "title": "Uzaktan Erişim",
+      "signIn": {
+          "away": "Dışarıdayken telefonunuz bu bilgisayara ulaşamaz.",
+          "soon": "Sonrasında dışarıdayken telefonunuz bu bilgisayara ulaşamaz.",
+          "key": "Aktarıcı bu bilgisayarın anahtarını reddetti",
+          "expiring": "Uzaktan Erişim oturumu {{date}} tarihinde sona eriyor",
+          "expired": "Uzaktan Erişim oturumunun süresi doldu",
+          "refused": "Aktarıcı bu bilgisayarın oturumunu reddetti"
+      },
       "description": "Aktarıcı üzerinden bağlanır, port açmanız gerekmez.",
       "relayConnection": "Aktarıcı bağlantısı",
       "deviceName": "Cihaz adı",

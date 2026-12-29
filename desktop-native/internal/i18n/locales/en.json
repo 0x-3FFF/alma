@@ -2046,6 +2046,14 @@
         },
         "mobileRelay": {
             "title": "Remote access",
+            "signIn": {
+                "away": "Your phone can't reach this computer when you're out.",
+                "soon": "After that your phone can't reach this computer when you're out.",
+                "key": "The relay refused its key",
+                "expiring": "Remote access sign-in ends {{date}}",
+                "expired": "Remote access sign-in expired",
+                "refused": "The relay refused this computer's sign-in"
+            },
             "description": "Connects through a relay, so there are no ports to open.",
             "relayConnection": "Relay connection",
             "deviceName": "Device name",

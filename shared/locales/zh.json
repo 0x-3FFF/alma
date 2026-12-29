@@ -2044,6 +2044,14 @@
         },
         "mobileRelay": {
             "title": "远程访问",
+            "signIn": {
+                "away": "手机出门后会连不上这台电脑。",
+                "soon": "到期后，手机出门就连不上这台电脑。",
+                "key": "中继拒绝了这台电脑的密钥",
+                "expiring": "远程访问的登录将于{{date}}到期",
+                "expired": "远程访问的登录已过期",
+                "refused": "中继拒绝了这台电脑的登录"
+            },
             "description": "通过中继连接，不用开放端口。",
             "relayConnection": "中继连接",
             "deviceName": "设备名称",
