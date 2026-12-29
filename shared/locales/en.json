@@ -4061,7 +4061,10 @@
         "quota": {
             "title": "Quota left",
             "pin": "Show in the sidebar",
-            "unpin": "Take out of the sidebar"
+            "unpin": "Take out of the sidebar",
+            "off": "Turn off",
+            "offDone": "Quota left is off",
+            "offHint": "Nothing is read any more. Turn it on again in Settings → General → Features to show."
         },
         "background": {
             "shelf": "Background",

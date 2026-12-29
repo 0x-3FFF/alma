@@ -4055,7 +4055,10 @@
         "quota": {
             "title": "Hạn mức còn lại",
             "pin": "Hiện trong thanh bên",
-            "unpin": "Gỡ khỏi thanh bên"
+            "unpin": "Gỡ khỏi thanh bên",
+            "off": "Tắt",
+            "offDone": "Đã tắt hạn mức còn lại",
+            "offHint": "Alma không đọc nữa. Bật lại trong Cài đặt → Chung → Tính năng hiển thị."
         },
         "background": {
             "shelf": "Nền",

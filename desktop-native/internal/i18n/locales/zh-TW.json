@@ -3982,6 +3982,11 @@
         }
     },
     "sidebar": {
+        "quota": {
+            "off": "關閉",
+            "offDone": "剩餘額度已關閉",
+            "offHint": "不再讀取。可在「設定 → 通用 → 顯示哪些功能」重新開啟。"
+        },
         "collapseAllProjects": "摺疊所有專案",
         "expandAllProjects": "展開所有專案",
         "trash": {

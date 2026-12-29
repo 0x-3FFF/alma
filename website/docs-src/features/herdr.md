@@ -52,10 +52,11 @@ While an agent works, Alma keeps the computer from going to sleep on its own, so
 
 The foot of the sidebar shows what each account has left, so you don't have to open them one by one. Each vendor shows its tightest window (for Antigravity, of Gemini's own quota), and with several accounts at one vendor, the account with the most left. Click it for every account, with what is left in each window and when it resets. Click a window there to have its figure in the sidebar instead: the 5 hours or the week, or both. Pin the accounts you always want to see.
 
-- **Claude Code**, **Codex** and **Antigravity** need no setup: Alma reads the usage they record on this computer. When an agent hasn't run for a while, its figure says what time it is from.
+- **Claude Code**, **Codex** and **Antigravity** need no setup: Alma reads the usage they record on this computer. When an agent hasn't run for a while, its figure says what time it is from. While you use Claude Code and its record is old, Alma asks Anthropic with Claude Code's own login, at most once every 10 minutes.
+- The logins inside **WSL** and on the [other computers](#other-computers) you added are read the same way while they are connected, with the computer's name beside them. For Claude Code there, Alma only reads the record and never asks Anthropic.
 - With **Magpie** as a provider, the accounts it manages are listed too, including those with only a balance.
 
-To hide it, turn off **Quota left** under **Settings › General › Features to show**.
+To turn it off, open it and click the crossed-out eye. Alma then no longer reads or asks for these figures in the background, for your phone either. Turn it on again with **Quota left** under **Settings › General › Features to show**.
 
 ## One agent, several accounts
 
