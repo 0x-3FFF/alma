@@ -363,7 +363,7 @@
         "askAnything": "隨便問 — @ 引用檔案，/ 使用指令",
         "expandComposer": "展開輸入框",
         "collapseComposer": "收起輸入框",
-        "moreOptions": "更多選項",
+        "addMenu": "新增檔案和更多",
         "scheduledSend": {
             "menu": "排程傳送…",
             "title": "排程傳送",

@@ -54,13 +54,13 @@ Before a **Bash** command runs:
 
 The prompt offers **Allow**, **Always Allow**, **Deny**, and **Deny With Reason**.
 
-Each chat has its own **permission mode**, under **More** (⋯) in the composer, on the computer and on your phone:
+Each chat has its own **permission mode**, in the composer: under **+** on the computer, under **More** (⋯) on your phone:
 
 - **Ask every time**: tools ask before they run. Chats do this unless you change the default.
 - **Auto mode**: only dangerous commands ask.
 - **Full access**: nothing asks in this chat.
 
-A chat in one of the last two shows the mode next to **More**; click it to switch back.
+A chat in one of the last two shows the mode next to that button; click it to switch back.
 
 For every chat at once, in **Settings** → **General** → **Tool permissions**:
 

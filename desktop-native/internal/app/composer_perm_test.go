@@ -153,7 +153,7 @@ func TestComposerPermissionMode(t *testing.T) {
 	if permHas(tt, "Auto mode") {
 		t.Fatal("a chat that asks shows a mode")
 	}
-	permClick(t, tt, "More options")
+	permClick(t, tt, "Add files and more")
 	if !until(func() bool { return permHas(tt, "Permission mode") }) {
 		t.Fatalf("no row in More: %q", tt.Texts())
 	}
@@ -208,7 +208,7 @@ func TestComposerPermissionModeNotOffered(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			a, tt, until := permSeed(t, s)
-			permClick(t, tt, "More options")
+			permClick(t, tt, "Add files and more")
 			until(func() bool { return a.cmp.moreP.open && permHas(tt, "Incognito Mode") })
 			if permHas(tt, "Permission mode") || permHas(tt, "Full access (skip prompts) · Click to switch") {
 				t.Fatalf("offered: %q", tt.Texts())
@@ -219,7 +219,7 @@ func TestComposerPermissionModeNotOffered(t *testing.T) {
 		s := &permServer{asks: true, modes: map[string]string{"t1": "auto"}}
 		a, tt, until := permSeed(t, s)
 		a.settingsTree = map[string]any{"general": map[string]any{"hiddenFeatures": []any{featPermission}}}
-		permClick(t, tt, "More options")
+		permClick(t, tt, "Add files and more")
 		until(func() bool { return a.cmp.moreP.open && permHas(tt, "Incognito Mode") })
 		if permHas(tt, "Permission mode") {
 			t.Fatal("a hidden feature has its row")
@@ -238,7 +238,7 @@ func TestComposerPermissionModeNewChat(t *testing.T) {
 	a.draftModel = "c:m"
 	a.newChat()
 	until(func() bool { return a.current == "" })
-	permClick(t, tt, "More options")
+	permClick(t, tt, "Add files and more")
 	if !until(func() bool { return permHas(tt, "Permission mode") }) {
 		t.Fatalf("no row in a new chat: %q", tt.Texts())
 	}
