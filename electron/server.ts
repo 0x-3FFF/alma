@@ -388,6 +388,7 @@ import {
     type AcpLanguageModelLike,
     type AcpSessionResponseLike,
 } from './acp-session-model';
+import { codexEphemeral, isCronThread } from './codex-ephemeral';
 import { isCodexAcpCommand, readCodexCatalog, withCodexCatalog } from './codex-model-catalog';
 import { acpMappedModelIds, resolveAcpProxyModel } from './acp-proxy-model';
 import { acpReplayBudgetBytes, acpReplayBudgetTokens, boundAcpReplayMessages } from './acp-replay-budget';
@@ -3540,11 +3541,6 @@ class StreamingDeltaTracker {
 
 // Global delta tracker instance
 const streamingDeltaTracker = new StreamingDeltaTracker();
-
-/** Check if a thread is a cron job thread (by metadata flag or legacy title prefix) */
-function isCronThread(t: { title: string; metadata: any }): boolean {
-    return !!(t.metadata as any)?.isCron || t.title.startsWith('⏰ Cron:');
-}
 
 /** Kept out of the thread list: cron runs the person never wrote in, and herdr follow-ups. */
 function isListHidden(t: { title: string; metadata: any }): boolean {
@@ -12029,6 +12025,7 @@ Write it in the same language as the user's message (or the agent's reply if the
                     authMethodId: shouldSkipAuth ? undefined : acpAuthMethodFor(acpCommand, provider.acpAuthMethodId),
                     // The turn's env, so this reuses the thread's agent instead of restarting it.
                     apiProviderEnv: withAcpUserEnv(acpAgentKeyEnv(acpCommand, provider.apiKey), provider.acpEnv),
+                    ephemeral: codexEphemeral(provider, threadId),
                 };
             };
 
@@ -13977,6 +13974,7 @@ Write it in the same language as the user's message (or the agent's reply if the
             cwd: workspacePath || process.cwd(),
             agent: { command: provider.acpCommand, args: provider.acpArgs || [] },
             additionalDirectories: workspacePath ? additionalPathsForWorkspacePath(workspacePath) : undefined,
+            ephemeral: codexEphemeral(provider, threadId),
             mcpServers,
             authMethodId: keyed.authMethodId,
             apiProviderEnv: keyed.env,
