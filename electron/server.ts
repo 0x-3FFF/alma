@@ -583,7 +583,7 @@ import { embedderOf, fetchMagpieEmbedders, storedEmbeds } from './magpie-embedde
 import { applyGatewayModelHints, firstOfEachId, gatewayListHeaders, gatewayModelApiFormat, gatewayModelName, isMagpieProvider, resolveCustomApiFormat } from './gateway-model-hints';
 import { modelDisplayName } from './model-display-name';
 import { imagePromptOf } from './image-prompt';
-import { startGatewayLimitsRefresh } from './gateway-limits-refresh';
+import { magpieProviderChanged, startGatewayLimitsRefresh } from './gateway-limits-refresh';
 import { withInferredReasoningLevels } from './reasoning-levels';
 import { DEEPSEEK_REASONING_LEVELS, createDeepSeekLanguageModel } from './deepseek-language-model';
 import { withUniversalMultimodalInput } from './multimodal-input';
@@ -11361,6 +11361,7 @@ Write it in the same language as the user's message (or the agent's reply if the
 
             // Broadcast provider creation to all connected clients
             this.broadcastProviderSync('provider_created', newProvider);
+            magpieProviderChanged(newProvider);
 
             res.status(201).json(publicProvider(newProvider));
         } catch (error) {
@@ -11415,6 +11416,7 @@ Write it in the same language as the user's message (or the agent's reply if the
 
             // Broadcast provider update to all connected clients
             this.broadcastProviderSync('provider_updated', updatedProvider);
+            magpieProviderChanged(updatedProvider);
 
             res.json(publicProvider(updatedProvider));
         } catch (error) {
@@ -12851,7 +12853,7 @@ Write it in the same language as the user's message (or the agent's reply if the
                                     .filter((item): item is { id: string } => typeof item?.id === 'string' && item.id.length > 0)
                                     .map(async item => {
                                         // A model the gateway passes Responses through for goes on Responses (resolveCustomApiFormat).
-                                        const apiFormat = provider.apiFormat === 'anthropic' ? undefined : gatewayModelApiFormat(item);
+                                        const apiFormat = provider.apiFormat === 'anthropic' ? undefined : gatewayModelApiFormat(item, { magpie: isMagpieProvider(provider) });
                                         return {
                                             id: item.id,
                                             name: gatewayModelName(item, item.id),
@@ -13761,6 +13763,7 @@ Write it in the same language as the user's message (or the agent's reply if the
 
             // Broadcast provider update to all connected clients
             this.broadcastProviderSync('provider_updated', updatedProvider);
+            magpieProviderChanged(updatedProvider);
 
             res.json(publicProvider(updatedProvider));
         } catch (error) {
