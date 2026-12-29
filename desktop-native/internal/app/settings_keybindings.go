@@ -64,6 +64,7 @@ var kbSConfigs = []kbSConfig{
 	{"regenerateTitle", "regenerateTitle", "Regenerate title", "Name the open thread again from its conversation as it stands now", "Cmd+Alt+R", "Ctrl+Alt+R"},
 	{"previousTurn", "previousTurn", "Previous turn", "Scroll the open thread to the prompt before the one being read", "Cmd+Alt+ArrowUp", "Ctrl+Alt+ArrowUp"},
 	{"nextTurn", "nextTurn", "Next turn", "Scroll the open thread to the next prompt, or past the last to the end", "Cmd+Alt+ArrowDown", "Ctrl+Alt+ArrowDown"},
+	{"retryTurn", "retryTurn", "Retry interrupted turn", "Run a turn that was cut off again, going on from the steps it finished", "F5", "F5"},
 	{"sideChat", "sideChat", "Side chat", "Ask a side question with the open chat's context, in a pane beside it", "Cmd+Alt+S", "Ctrl+Alt+S"},
 	{"runAction", "runAction", "Run action", "Run the open project's last action again in the dock's terminal", "Cmd+Shift+R", "Ctrl+Shift+R"},
 	{"settleThread", "settleThread", "Mark done and next", "Mark the open conversation Done, an agent chat too, and open the next one; again on a Done one puts it back", "Cmd+Shift+S", "Ctrl+Shift+S"},
@@ -97,7 +98,7 @@ var kbSGroups = []struct {
 		"nextThread", "previousThread", "favoriteThread", "settleThread", "archiveConversation", "deleteConversation",
 		"regenerateTitle", "copyThreadReference"}},
 	{"writing", "Writing", []string{"sendMessage", "focusInput", "stashPrompt", "modelPicker", "reasoningEffort", "workspacePicker",
-		"toggleWhisper", "previousTurn", "nextTurn"}},
+		"toggleWhisper", "previousTurn", "nextTurn", "retryTurn"}},
 	{"project", "Project", []string{"filePicker", "projectSearch", "branchPicker", "previousWorktree", "copyPRNumber", "openInEditor",
 		"runAction"}},
 	{"panels", "Sidebar and panel", []string{"toggleSidebar", "switchSidebar", "toggleArtifacts", "toggleDockFill", "toggleTerminal",
@@ -110,7 +111,7 @@ var kbSGroups = []struct {
 // rows keep the description, the others are the name alone.
 var kbSExplain = map[string]bool{
 	"newLocalChat": true, "sideChat": true, "settleThread": true, "archiveConversation": true, "copyThreadReference": true,
-	"stashPrompt": true, "reasoningEffort": true, "previousTurn": true, "nextTurn": true, "previousWorktree": true,
+	"stashPrompt": true, "reasoningEffort": true, "previousTurn": true, "nextTurn": true, "retryTurn": true, "previousWorktree": true,
 	"runAction": true, "switchSidebar": true, "toggleArtifacts": true, "toggleDockFill": true, "cycleTheme": true,
 }
 

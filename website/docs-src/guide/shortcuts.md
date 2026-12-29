@@ -28,6 +28,7 @@ All shortcuts can be customized in Settings:
 When typing in the message input:
 
 | Shortcut | Action |
+| Retry Interrupted Turn | `F5` | `F5` |
 |----------|--------|
 | `Enter` | Send message |
 | `Shift + Enter` | New line |

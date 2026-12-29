@@ -318,6 +318,7 @@
       "emptyHint": "Henüz deftere koyulan şey yok. Kutu içindeki mesajla birlikte {{key}} tuşuna basıp deftere koyun."
     },
     "continueTurnMessage": "Devam et",
+    "responseInterrupted": "Yanıt kesildi. Yukarıdaki içerik eksik olabilir; devam etmek için yeni bir mesaj gönderin.",
     "enterToContinue": "Devam etmek için Enter tuşuna basın, ya da bir mesaj yazın",
     "loadSlow": "Bu konuşma hala yükleniyor…",
     "loadFailed": "Bu konuşma yüklenemedi",
@@ -2419,6 +2420,10 @@
       "nextTurn": {
         "label": "Sonraki Tur",
         "description": "Açık konuyu sonraki prompta veya son prompttan sonra sonuna kaydır"
+      },
+      "retryTurn": {
+        "label": "Kesilen turu yeniden dene",
+        "description": "Yarıda kesilen turu yeniden çalıştır, biten adımlardan devam et"
       },
       "regenerateTitle": {
         "label": "Başlığı Yeniden Oluştur",
