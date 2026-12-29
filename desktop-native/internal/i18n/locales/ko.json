@@ -7420,6 +7420,7 @@
         "parallelMore": "늘리기",
         "follow": "개인 에이전트가 지켜보기",
         "archiveDone": "카드가 완료되면 채팅 아카이브",
+        "worktrees": "카드마다 별도 Git 워크트리 사용",
         "storeInProject": "프로젝트에 저장",
         "syncIssues": "이슈 동기화",
         "issueLabel": "이 라벨이 있는 이슈만",

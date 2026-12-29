@@ -1794,7 +1794,7 @@ Usage:
   alma swarm add <name> --brief B      Swarm (inside a herdr chat): add a worker agent in its own chat; the first add makes you the coordinator. See: alma swarm help
   alma swarm post|read|wait|status     Talk on the swarm's board (@name wakes a member), read it, wait for a post, list members
   alma board                           Boards: coding tasks as cards, each run in its own herdr chat (counts per column)
-  alma board new <name> [--workspace W|--cwd D] [--agent A] [--model M] [--parallel N] [--follow] [--project] [--issues] [--issue-label L] [--sync-project P]   A new board; it runs its To-do cards by itself, N at a time (default 5, 0 = only by hand); --model: the model its chats' agent starts on; --project: kept in the project's .alma/boards.json too, to share through git; --issues: its folder's GitHub/Gitea issues (only those labelled L) come in as cards
+  alma board new <name> [--workspace W|--cwd D] [--agent A] [--model M] [--parallel N] [--follow] [--worktrees] [--project] [--issues] [--issue-label L] [--sync-project P]   A new board; it runs its To-do cards by itself, N at a time (default 5, 0 = only by hand); --model: the model its chats' agent starts on; --worktrees: each card in a git worktree and branch of its own; --project: kept in the project's .alma/boards.json too, to share through git; --issues: its folder's GitHub/Gitea issues (only those labelled L) come in as cards
   alma board show <board> [--json]     Its cards by column: To do, In progress, Review, Done (a card id: that card)
   alma board card [<card>] [--json]    One card in full: its board, column, chat, history (no id: the card this herdr chat works on)
   alma board add <board> <title> [--body B] [--agent A] [--model M] [--attach FILE]… [--run]   Add a card to To do (--attach: images/files its chat gets by path; --run: start it now)
@@ -1803,7 +1803,7 @@ Usage:
   alma board send <card> <text>        Send a card's chat more work; the card goes back to In progress
   alma board edit <card> [--title T] [--body B] [--workspace W] [--cwd D] [--agent A] [--model M] [--attach FILE]… [--detach ID]…
   alma board rm <card> | alma board delete <board>
-  alma board set <board> [--name N] [--workspace W] [--cwd D] [--agent A] [--model M] [--parallel N] [--follow on|off] [--project on|off] [--pause "14:00-18:00, 20:00-02:00"|off] [--issues on|off] [--issue-label L|off] [--close-issues on|off]   --pause: hours (local) auto-run starts no card, e.g. a provider's peak; --issues: the folder's GitHub/Gitea issues come in as To do cards (through your gh / gt / tea), a card reaching Done closes its issue
+  alma board set <board> [--name N] [--workspace W] [--cwd D] [--agent A] [--model M] [--parallel N] [--follow on|off] [--worktrees on|off] [--project on|off] [--pause "14:00-18:00, 20:00-02:00"|off] [--issues on|off] [--issue-label L|off] [--close-issues on|off]   --pause: hours (local) auto-run starts no card, e.g. a provider's peak; --issues: the folder's GitHub/Gitea issues come in as To do cards (through your gh / gt / tea), a card reaching Done closes its issue
   alma board sync <board>              Sync a board's issues and project now (it also syncs every 3 minutes)
   alma board gather <board>            Put every agent chat no card holds on the board (by its state), and send a chat to write what each is doing; again later adds no duplicates
   alma board issue <card>              Open a GitHub/Gitea issue from a card, and link the two
@@ -8990,10 +8990,10 @@ Without --squad: the squad of the project this folder is in.`;
             const issueLabel = flag('--issue-label');
             const issues = has('--issues') || issueLabel !== undefined;
             const project = projectBody(flag('--sync-project'), flag('--project-field'), flag('--project-map'));
-            const body = { ...placeOpts(), follow: has('--follow') || undefined, project: has('--project') || undefined, parallel: parallel !== undefined ? Number(parallel) : undefined, name: rest.join(' ').trim() };
+            const body = { ...placeOpts(), follow: has('--follow') || undefined, worktrees: has('--worktrees') || undefined, project: has('--project') || undefined, parallel: parallel !== undefined ? Number(parallel) : undefined, name: rest.join(' ').trim() };
             if (issues) body.issues = issuesBody('on', issueLabel, undefined);
             if (!body.name) {
-                console.error('Usage: alma board new "<name>" [--workspace W | --cwd DIR] [--agent claude|codex|pi|agy] [--model M] [--parallel N] [--follow] [--project] [--issues] [--issue-label L] [--sync-project P] [--project-field F] [--project-map todo=X,…]');
+                console.error('Usage: alma board new "<name>" [--workspace W | --cwd DIR] [--agent claude|codex|pi|agy] [--model M] [--parallel N] [--follow] [--worktrees] [--project] [--issues] [--issue-label L] [--sync-project P] [--project-field F] [--project-map todo=X,…]');
                 process.exit(1);
             }
             let { board } = await call('POST', '/api/boards', body);
@@ -9219,6 +9219,7 @@ Without --squad: the squad of the project this folder is in.`;
             const name = flag('--name');
             const parallel = flag('--parallel');
             const follow = flag('--follow');
+            const worktrees = flag('--worktrees');
             const project = flag('--project');
             const pause = flag('--pause');
             const issues = flag('--issues');
@@ -9228,11 +9229,12 @@ Without --squad: the squad of the project this folder is in.`;
             const opts = placeOpts();
             const q = rest.join(' ').trim();
             if (!q) {
-                console.error('Usage: alma board set <board> [--name N] [--workspace W] [--cwd DIR] [--agent A] [--model M] [--parallel N] [--follow on|off] [--project on|off] [--pause "14:00-18:00, 20:00-02:00"|off] [--issues on|off] [--issue-label L|off] [--close-issues on|off] [--sync-project P|off] [--project-field F|off] [--project-map todo=X,doing=Y,review=Z,done=W|off]');
+                console.error('Usage: alma board set <board> [--name N] [--workspace W] [--cwd DIR] [--agent A] [--model M] [--parallel N] [--follow on|off] [--worktrees on|off] [--project on|off] [--pause "14:00-18:00, 20:00-02:00"|off] [--issues on|off] [--issue-label L|off] [--close-issues on|off] [--sync-project P|off] [--project-field F|off] [--project-map todo=X,doing=Y,review=Z,done=W|off]');
                 process.exit(1);
             }
             const body = { ...opts, name, parallel: parallel !== undefined ? Number(parallel) : undefined };
             if (follow !== undefined) body.follow = follow === 'on' || follow === 'true' || follow === 'yes';
+            if (worktrees !== undefined) body.worktrees = worktrees === 'on' || worktrees === 'true' || worktrees === 'yes';
             if (project !== undefined) body.project = project === 'on' || project === 'true' || project === 'yes';
             if (pause !== undefined) body.pause = pause === 'off' || pause === 'none' ? '' : pause;
             if (issues !== undefined || issueLabel !== undefined || closeIssues !== undefined) body.issues = issuesBody(issues, issueLabel, closeIssues);

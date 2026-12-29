@@ -7402,6 +7402,7 @@
     "parallelMore": "Daha fazla",
     "follow": "Kişisel ajan takip eder",
     "archiveDone": "Bir kart bittiğinde sohbetini arşivle",
+    "worktrees": "Her kart için ayrı bir Git çalışma ağacı",
     "storeInProject": "Projeye kaydet",
     "syncIssues": "Issue'ları senkronize et",
     "issueLabel": "Sadece etiketli",

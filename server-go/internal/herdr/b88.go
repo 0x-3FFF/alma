@@ -695,6 +695,7 @@ func (s *Service) startTask(h *hubSession, b *jsonx.Object, followTask *string) 
 		title:           trimmedStr(b.Val("title")),
 		args:            args,
 		newWorkspace:    newWorkspace,
+		worktree:        b.Val("worktree") == true,
 		callerWorkspace: callerWorkspace,
 		callerPane:      callerPane,
 		parentPane:      normalizePaneRef(trimmedStr(b.Val("parent_pane"))),

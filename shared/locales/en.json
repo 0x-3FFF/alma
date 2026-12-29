@@ -7420,6 +7420,7 @@
         "parallelMore": "More",
         "follow": "Personal agent follows",
         "archiveDone": "Archive a card's chat once it's done",
+        "worktrees": "A Git worktree for each card",
         "storeInProject": "Store in project",
         "syncIssues": "Sync issues",
         "issueLabel": "Only with label",

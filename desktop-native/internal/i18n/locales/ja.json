@@ -7373,6 +7373,7 @@
         "parallelMore": "増やす",
         "follow": "パーソナルエージェントが追跡",
         "archiveDone": "完了したカードのチャットをアーカイブ",
+        "worktrees": "カードごとに Git ワークツリーを使う",
         "storeInProject": "プロジェクトに保存",
         "syncIssues": "Issue を同期",
         "issueLabel": "ラベルで絞り込む",
