@@ -3,6 +3,7 @@ import {
     AUTO_ARCHIVE_CANDIDATES_SQL,
     ThreadAutoArchiver,
     autoArchiveDays,
+    followUpPatch,
     revivePatch,
     sweepInactiveThreads,
     type AutoArchiveCandidate,
@@ -162,6 +163,16 @@ describe('revivePatch', () => {
         expect(store.meta('r').gtdStatus).toBe('inbox');
         // Same moment, nothing new since the archive: left alone.
         expect(sweepInactiveThreads(store, 7, NOW)).toEqual([]);
+    });
+});
+
+describe('followUpPatch', () => {
+    it("lists a routine's run once the person writes in it", () => {
+        expect(followUpPatch({ isCron: true, cronFor: 'home' }, null)).toEqual({ cronFollowUp: true });
+        expect(followUpPatch({ isCron: true }, { gtdStatus: 'inbox' })).toEqual({ gtdStatus: 'inbox', cronFollowUp: true });
+        expect(followUpPatch({ isCron: true, cronFollowUp: true }, null)).toBeNull();
+        expect(followUpPatch({ cronFor: 'home' }, null)).toBeNull();
+        expect(followUpPatch(null, null)).toBeNull();
     });
 });
 

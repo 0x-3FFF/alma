@@ -17,6 +17,22 @@ final class RoutinePostBackTests: XCTestCase {
         XCTAssertNil(chat("{}").cronFor)
     }
 
+    func testARunYouWroteInIsListedUnderItsConversation() {
+        let quiet = chat(#"{"isCron":true,"cronFor":"home"}"#)
+        XCTAssertTrue(quiet.isHidden)
+        XCTAssertNil(quiet.nestParentId)
+        let yours = chat(#"{"isCron":true,"cronFor":"home","cronFollowUp":true}"#)
+        XCTAssertFalse(yours.isHidden)
+        XCTAssertEqual(yours.nestParentId, "home")
+        XCTAssertNil(yours.leadParentId, "not a Lead's chat: its replies still count as unread")
+
+        let home = ChatThread(JSONValue.parse(Data(#"{"id":"home","title":"H","metadata":{}}"#.utf8))!)!
+        let rows = ThreadGrouping.nested([yours, home])
+        XCTAssertEqual(rows.map { "\($0.thread.id):\($0.depth):\($0.kids):\($0.isLead)" }, ["home:0:1:false", "run:1:0:false"])
+        XCTAssertEqual(ThreadGrouping.foldLeads(rows, isFolded: { $0.isLead }, openId: nil).count, 2, "starts in sight")
+        XCTAssertEqual(ThreadGrouping.foldLeads(rows, isFolded: { _ in true }, openId: nil).map(\.thread.id), ["home"])
+    }
+
     func testItAsksForTheMessageAndSaysWhereItWent() async throws {
         let b = PostBackend(200, #"{"threadId":"home","messageId":"m2","already":false}"#)
         let to = try await AlmaAPI(backend: b).postBack(messageId: "m1")

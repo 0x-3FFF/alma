@@ -165,6 +165,17 @@ export function revivePatch(metadata: unknown): Record<string, unknown> | null {
 }
 
 /**
+ * `revive` with `cronFollowUp` for a routine's run the person writes in for the
+ * first time: the run is listed from then on, under the conversation it belongs
+ * to, until they archive it (X: @bxgz233).
+ */
+export function followUpPatch(metadata: unknown, revive: Record<string, unknown> | null): Record<string, unknown> | null {
+    const meta = metadata && typeof metadata === 'object' && !Array.isArray(metadata) ? (metadata as Record<string, unknown>) : null;
+    if (!meta?.isCron || meta.cronFollowUp) return revive;
+    return { ...revive, cronFollowUp: true };
+}
+
+/**
  * The sweep's clock: a pass now, then whenever at least AUTO_ARCHIVE_INTERVAL_MS
  * of wall-clock time has elapsed (checked every minute so system sleep does not
  * stall a 1-hour monotonic timer across days); kick() runs one at once (a
