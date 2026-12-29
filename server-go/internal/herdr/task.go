@@ -1027,7 +1027,7 @@ func (h *hubSession) prompt(target, pane, text string, waitReady bool) error {
 func withSkipPermissions(agent string, args []string) []string {
 	var flags []string
 	switch agent {
-	case "claude":
+	case "claude", "codebuddy":
 		flags = []string{"--dangerously-skip-permissions"}
 	case "codex":
 		flags = []string{"--dangerously-bypass-approvals-and-sandbox"}
